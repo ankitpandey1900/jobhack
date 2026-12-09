@@ -1,0 +1,15 @@
+node_modules/
+.next/
+.next-dev/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+private-resumes/
+coverage/
+discovery-report.json
+india-board-candidates.json
+
+*.log
+.claude/settings.local.json
+.claude/launch.json
