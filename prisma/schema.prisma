@@ -358,7 +358,7 @@ model SchedulerExecution {
 }
 
 model RateLimit {
-  id          String  @id
+  id          String  @id @default(uuid())
   key         String?
   count       Int?
   lastRequest BigInt?
