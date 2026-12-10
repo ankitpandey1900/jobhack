@@ -1,0 +1,24 @@
+name: Job board sync and digest
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: jobhack-scheduled-sync
+      cancel-in-progress: false
+    steps:
+      - name: Sync configured boards and send matching alerts
+        env:
+          API_URL: ${{ vars.JOB_HUNTER_API_URL }}
+          API_TOKEN: ${{ secrets.JOB_HUNTER_API_TOKEN }}
+        run: |
+          test -n "$API_URL" || (echo "Set JOB_HUNTER_API_URL" && exit 1)
+          test -n "$API_TOKEN" || (echo "Set JOB_HUNTER_API_TOKEN" && exit 1)
+          curl --fail-with-body --silent --show-error --request POST \
+            --header "Authorization: Bearer $API_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data '{}' \
+            "$API_URL/api/scheduler/run"
