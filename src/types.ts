@@ -1,0 +1,17 @@
+export type Job = {
+  id: string;
+  title: string;
+  company: { name: string; category: string };
+  locations: string[];
+  minExperience?: number | null;
+  maxExperience?: number | null;
+  discoveredAt?: string | null;
+  workMode?: string | null;
+  employmentType?: string | null;
+  postedAt?: string | null;
+  url: string;
+  source: string;
+  matchScore?: number | null;
+  matchingSkills?: string[];
+  missingSkills?: string[];
+};
