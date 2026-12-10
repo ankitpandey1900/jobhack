@@ -21,7 +21,7 @@ import {
   retryOperation,
 } from "../connectors/types";
 import { eligibleCompany } from "../domain/companies";
-import { extractRequiredSkills, scoreJob } from "../domain/matching";
+import { extractRequiredSkills, normLoc, scoreJob } from "../domain/matching";
 import {
   applicationRequestSchema,
   applicationStatuses,
@@ -879,16 +879,26 @@ app.post("/api/companies/:id/sync", async (req: any, reply) => {
     activeCompanySyncs.delete(company.id);
   }
 });
+const indiaPlace =
+  /india|bengaluru|bangalore|hyderabad|pune|mumbai|delhi|gurgaon|gurugram|noida|chennai|kolkata|ahmedabad|kochi|jaipur|indore|chandigarh|coimbatore|thiruvananthapuram/i;
 app.get("/api/jobs", async (req: any) => {
   const userId = currentUserId();
   const query = z
     .object({
-      q: z.string().optional(),
+      q: z.string().max(120).optional(),
       matched: z
         .enum(["true", "false"])
         .transform((v) => v === "true")
         .optional(),
       minScore: z.coerce.number().min(0).max(100).optional(),
+      location: z.string().max(80).optional(),
+      company: z.string().max(120).optional(),
+      workMode: z.enum(["Remote", "Hybrid", "On-site"]).optional(),
+      india: z
+        .enum(["true", "false"])
+        .transform((v) => v === "true")
+        .optional(),
+      sort: z.enum(["match", "newest"]).optional(),
     })
     .parse(req.query);
   const matchConfig = query.matched
@@ -896,7 +906,75 @@ app.get("/api/jobs", async (req: any) => {
     : null;
   const threshold =
     query.minScore ?? Number((matchConfig?.value as any)?.threshold ?? 70);
-  const toDto = (j: any, m: any) => ({
+  const eligibleJob = {
+    isOpen: true,
+    company: {
+      active: true,
+      isProductCompany: true,
+      classificationVerified: true,
+      verificationStatus: "Verified",
+      source: { is: { active: true } },
+      ...(query.company ? { name: query.company } : {}),
+    },
+    ...(query.q
+      ? {
+          OR: [
+            { title: { contains: query.q, mode: "insensitive" as const } },
+            {
+              company: {
+                name: { contains: query.q, mode: "insensitive" as const },
+              },
+            },
+          ],
+        }
+      : {}),
+  };
+  type Row = { job: any; match: any };
+  let rows: Row[] = [];
+  let ranked = false;
+  // Best matches first, chosen in the database: the newest jobs rarely contain a user's best matches.
+  if (query.matched && userId) {
+    const scored = await db.jobMatch.findMany({
+      where: { userId, score: { gte: threshold }, job: eligibleJob },
+      include: { job: { include: { company: true } } },
+      orderBy: [{ score: "desc" }, { job: { postedAt: "desc" } }],
+      take: 600,
+    });
+    if (scored.length) {
+      ranked = true;
+      rows = scored.map((m) => ({ job: m.job, match: m }));
+    }
+  }
+  if (!ranked) {
+    const jobs = await db.job.findMany({
+      where: eligibleJob,
+      include: {
+        company: true,
+        ...(userId ? { matches: { where: { userId } } } : {}),
+      },
+      orderBy: { postedAt: { sort: "desc", nulls: "last" } },
+      take: 800,
+    });
+    rows = jobs.map((j: any) => ({ job: j, match: j.matches?.[0] }));
+  }
+  const where = query.location ? normLoc(query.location) : "";
+  let filtered = rows.filter(
+    ({ job }) =>
+      (!where ||
+        job.locations.some((l: string) => normLoc(l).includes(where))) &&
+      (!query.india || job.locations.some((l: string) => indiaPlace.test(l))) &&
+      (!query.workMode ||
+        String(job.workMode ?? "")
+          .toLowerCase()
+          .includes(query.workMode.toLowerCase())),
+  );
+  if (query.sort === "newest")
+    filtered = [...filtered].sort(
+      (x, y) =>
+        (y.job.postedAt ? +new Date(y.job.postedAt) : 0) -
+        (x.job.postedAt ? +new Date(x.job.postedAt) : 0),
+    );
+  const dto = ({ job: j, match: m }: Row) => ({
     id: j.id,
     title: j.title,
     company: j.company,
@@ -913,101 +991,10 @@ app.get("/api/jobs", async (req: any) => {
     matchingSkills: (m?.explanation as any)?.matchingSkills ?? [],
     missingSkills: (m?.explanation as any)?.missingSkills ?? [],
   });
-  // Best matches first, chosen in the database: the 100 newest jobs rarely contain a user's best matches.
-  if (query.matched && userId) {
-    const scored = await db.jobMatch.findMany({
-      where: {
-        userId,
-        score: { gte: Math.max(threshold, query.minScore ?? 0) },
-        job: {
-          isOpen: true,
-          company: {
-            active: true,
-            isProductCompany: true,
-            classificationVerified: true,
-            verificationStatus: "Verified",
-            source: { is: { active: true } },
-          },
-          ...(query.q
-            ? {
-                OR: [
-                  { title: { contains: query.q, mode: "insensitive" } },
-                  {
-                    company: {
-                      name: { contains: query.q, mode: "insensitive" },
-                    },
-                  },
-                ],
-              }
-            : {}),
-        },
-      },
-      include: { job: { include: { company: true } } },
-      orderBy: [{ score: "desc" }, { job: { postedAt: "desc" } }],
-      take: 100,
-    });
-    if (scored.length || (await db.jobMatch.count({ where: { userId } })))
-      return { jobs: scored.map((m) => toDto(m.job, m)) };
-  }
-  const jobs = await db.job.findMany({
-    where: {
-      isOpen: true,
-      company: {
-        active: true,
-        isProductCompany: true,
-        classificationVerified: true,
-        verificationStatus: "Verified",
-        source: { is: { active: true } },
-      },
-      ...(query.q
-        ? {
-            OR: [
-              { title: { contains: query.q, mode: "insensitive" } },
-              { company: { name: { contains: query.q, mode: "insensitive" } } },
-            ],
-          }
-        : {}),
-    },
-    include: {
-      company: true,
-      skills: true,
-      ...(userId ? { matches: { where: { userId } } } : {}),
-    },
-    orderBy: { postedAt: "desc" },
-    take: 100,
-  });
-  // A new user has no scores yet; show every eligible job instead of an empty "matched" feed.
-  const hasScores = jobs.some((j) => j.matches?.[0]);
   return {
-    jobs: jobs
-      .map((j) => {
-        const m = j.matches?.[0];
-        return {
-          id: j.id,
-          title: j.title,
-          company: j.company,
-          locations: j.locations,
-          minExperience: j.minExperience,
-          maxExperience: j.maxExperience,
-          discoveredAt: j.discoveredAt,
-          workMode: j.workMode,
-          employmentType: j.employmentType,
-          postedAt: j.postedAt,
-          url: j.url,
-          source: j.source,
-          matchScore: m?.score ?? null,
-          matchingSkills: (m?.explanation as any)?.matchingSkills ?? [],
-          missingSkills: (m?.explanation as any)?.missingSkills ?? [],
-        };
-      })
-      .filter(
-        (j) =>
-          (!query.matched ||
-            !userId ||
-            !hasScores ||
-            (j.matchScore ?? 0) >= threshold) &&
-          (!query.minScore || (j.matchScore ?? 0) >= query.minScore),
-      ),
+    jobs: filtered.slice(0, 100).map(dto),
+    total: filtered.length,
+    ranked,
   };
 });
 app.get("/api/jobs/:id", async (req: any, reply) => {
@@ -1613,27 +1600,13 @@ app.get("/api/resumes/:id/file", async (req: any, reply) => {
     )
     .send(file);
 });
-app.post(
-  "/api/matches/recalculate",
-  {
-    config: {
-      rateLimit: {
-        max: 3,
-        timeWindow: "1 minute",
-        keyGenerator: (request: any) =>
-          String(request.headers["x-authenticated-user-id"] ?? request.ip),
-      },
-    },
-  },
-  async (_req, reply) => {
-    const userId = currentUserId();
-    if (!userId)
-      return reply.code(503).send({ error: "Personal user is not configured" });
+const recalculating = new Set<string>();
+async function recalcMatches(userId: string) {
+  if (recalculating.has(userId)) return null;
+  recalculating.add(userId);
+  try {
     const p = await db.userProfile.findUnique({ where: { userId } });
-    if (!p)
-      return reply
-        .code(409)
-        .send({ error: "Complete a profile before matching" });
+    if (!p) return null;
     const [skills, reviewedResume] = await Promise.all([
       db.userSkill.findMany({ where: { userId } }),
       db.resume.findFirst({
@@ -1698,7 +1671,7 @@ app.post(
           },
         },
         orderBy: { id: "asc" },
-        take: 400,
+        take: 2000,
         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       });
     for (let page = await loadJobPage(); page.length;) {
@@ -1727,15 +1700,49 @@ app.post(
         explanation: result as any,
       };
     });
+    // Hard-filtered jobs score 0 and are never shown, so only scored rows are stored (hundreds, not thousands).
+    const scoredRows = rows.filter((row) => row.score > 0);
     // One round trip per 1000 rows instead of one per job; the remote database made per-job upserts take minutes.
     const chunks = [];
-    for (let i = 0; i < rows.length; i += 1000)
-      chunks.push(db.jobMatch.createMany({ data: rows.slice(i, i + 1000) }));
+    for (let i = 0; i < scoredRows.length; i += 1000)
+      chunks.push(
+        db.jobMatch.createMany({ data: scoredRows.slice(i, i + 1000) }),
+      );
     await db.$transaction([
       db.jobMatch.deleteMany({ where: { userId } }),
       ...chunks,
     ]);
-    return { matched: jobs.length };
+    return { matched: scoredRows.length };
+  } finally {
+    recalculating.delete(userId);
+  }
+}
+app.post(
+  "/api/matches/recalculate",
+  {
+    config: {
+      rateLimit: {
+        max: 3,
+        timeWindow: "1 minute",
+        keyGenerator: (request: any) =>
+          String(request.headers["x-authenticated-user-id"] ?? request.ip),
+      },
+    },
+  },
+  async (_req, reply) => {
+    const userId = currentUserId();
+    if (!userId)
+      return reply.code(503).send({ error: "Personal user is not configured" });
+    const hasProfile = await db.userProfile.count({ where: { userId } });
+    if (!hasProfile)
+      return reply
+        .code(409)
+        .send({ error: "Complete a profile before matching" });
+    // Scoring all jobs takes a while, so it runs in the background and the page does not wait.
+    void recalcMatches(userId).catch((error) =>
+      app.log.error({ error: safeErrorMessage(error) }, "Match refresh failed"),
+    );
+    return reply.code(202).send({ started: true });
   },
 );
 app.get("/api/notifications", async (_req, reply) => {
@@ -2151,8 +2158,8 @@ app.post("/api/scheduler/run", async (req, reply) => {
           }
         }
       };
-      // shortcut: four boards at a time, raise once the database pool allows more.
-      await Promise.all([1, 2, 3, 4].map(syncWorker));
+      // shortcut: eight boards at a time, raise once the database pool allows more.
+      await Promise.all([1, 2, 3, 4, 5, 6, 7, 8].map(syncWorker));
       const users = await db.user.findMany({
         where: {
           ...(verificationRequired ? { emailVerified: true } : {}),
@@ -2160,17 +2167,19 @@ app.post("/api/scheduler/run", async (req, reply) => {
         },
         select: { id: true },
       });
-      for (const user of users) {
-        await fetch(`http://127.0.0.1:${port}/api/matches/recalculate`, {
-          method: "POST",
-          headers: {
-            ...(internalHeaders ?? {}),
-            "content-type": "application/json",
-            "x-authenticated-user-id": user.id,
-          },
-          body: "{}",
-        });
-      }
+      for (let i = 0; i < users.length; i += 2)
+        await Promise.all(
+          users
+            .slice(i, i + 2)
+            .map((user) =>
+              recalcMatches(user.id).catch((error) =>
+                app.log.error(
+                  { error: safeErrorMessage(error) },
+                  "Match refresh failed",
+                ),
+              ),
+            ),
+        );
       let notifications = { sent: 0 };
       for (const user of users)
         notifications.sent += await notifyUserOfNewJobs(

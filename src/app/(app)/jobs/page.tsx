@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Card } from "@astryxdesign/core/Card";
@@ -10,39 +11,95 @@ import type { Job } from "../../../types";
 import { api } from "../../../lib/api-base";
 import { useSession } from "../session";
 
+const cities = [
+  "Bangalore",
+  "Hyderabad",
+  "Pune",
+  "Mumbai",
+  "Delhi",
+  "Gurgaon",
+  "Noida",
+  "Chennai",
+  "Remote",
+];
+
+function posted(job: Job) {
+  const when = job.postedAt ?? job.discoveredAt;
+  if (!when) return "Date not listed";
+  const days = Math.floor((Date.now() - +new Date(when)) / 86_400_000);
+  if (days <= 0) return "Posted today";
+  if (days === 1) return "Posted yesterday";
+  if (days < 30) return `Posted ${days} days ago`;
+  return `Posted ${new Date(when).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`;
+}
+
+function experience(job: Job) {
+  if (job.minExperience == null && job.maxExperience == null) return null;
+  return job.maxExperience == null
+    ? `${job.minExperience}+ yrs`
+    : `${job.minExperience ?? 0}–${job.maxExperience} yrs`;
+}
+
 export default function JobsPage() {
   const session = useSession();
   const [jobs, setJobs] = useState<Job[]>([]);
+  const [total, setTotal] = useState(0);
+  const [ranked, setRanked] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [saved, setSaved] = useState<string[]>([]);
-  const [query, setQuery] = useState("");
-  const [jobFilters, setJobFilters] = useState({
-    company: "",
-    location: "",
-    experience: "",
-    minScore: "",
-  });
-  const [notice, setNotice] = useState("Loading verified-company postings…");
+  const [notice, setNotice] = useState("");
   const [selectedResume, setSelectedResume] = useState("");
-  const load = () =>
-    fetch(`${api}/api/jobs?matched=true`)
-      .then(async (r) => {
-        if (!r.ok) throw new Error("API unavailable");
-        const d = await r.json();
-        setJobs(d.jobs);
-        const ranked = d.jobs.some((j: any) => j.matchScore != null);
-        setNotice(
-          !d.jobs.length
-            ? "No live postings yet."
-            : ranked
-              ? "Jobs ranked for your profile."
-              : "Latest openings from verified companies. Add your profile and resume to see them ranked for you.",
-        );
-      })
-      .catch(() =>
-        setNotice("The API is unavailable, so jobs could not be loaded."),
-      );
+  const [tab, setTab] = useState<"matched" | "all">("matched");
+  const [f, setF] = useState({
+    q: "",
+    location: "",
+    india: false,
+    workMode: "",
+    minScore: "",
+    sort: "match",
+  });
+  const [applied, setApplied] = useState(f);
+
+  // Wait a moment after typing so each keystroke does not hit the server.
   useEffect(() => {
-    void load();
+    const timer = setTimeout(() => setApplied(f), 350);
+    return () => clearTimeout(timer);
+  }, [f]);
+
+  useEffect(() => {
+    let current = true;
+    setLoading(true);
+    const params = new URLSearchParams();
+    if (tab === "matched") params.set("matched", "true");
+    if (applied.q.trim()) params.set("q", applied.q.trim());
+    if (applied.location.trim())
+      params.set("location", applied.location.trim());
+    if (applied.india) params.set("india", "true");
+    if (applied.workMode) params.set("workMode", applied.workMode);
+    if (applied.minScore) params.set("minScore", applied.minScore);
+    params.set(
+      "sort",
+      tab === "all" && applied.sort === "match" ? "newest" : applied.sort,
+    );
+    fetch(`${api}/api/jobs?${params}`)
+      .then(async (r) => {
+        if (!r.ok) throw new Error("unavailable");
+        const d = await r.json();
+        if (!current) return;
+        setJobs(d.jobs);
+        setTotal(d.total ?? d.jobs.length);
+        setRanked(Boolean(d.ranked));
+        setFailed(false);
+      })
+      .catch(() => current && setFailed(true))
+      .finally(() => current && setLoading(false));
+    return () => {
+      current = false;
+    };
+  }, [tab, applied]);
+
+  useEffect(() => {
     fetch(`${api}/api/jobs/saved`)
       .then((r) => (r.ok ? r.json() : { jobIds: [] }))
       .then((d) => setSaved(d.jobIds))
@@ -55,275 +112,290 @@ export default function JobsPage() {
       })
       .catch(() => {});
   }, []);
-  const jobCompanies = useMemo(
-    () => [...new Set(jobs.map((job) => job.company.name))].sort(),
-    [jobs],
+
+  const filtering = Boolean(
+    f.q || f.location || f.india || f.workMode || f.minScore,
   );
-  const visible = useMemo(() => {
-    const term = query.trim().toLocaleLowerCase();
-    const location = jobFilters.location.trim().toLocaleLowerCase();
-    const years = Number(jobFilters.experience);
-    const minimumScore = Number(jobFilters.minScore);
-    return jobs.filter((job) => {
-      const experienceKnown =
-        job.minExperience != null || job.maxExperience != null;
-      const experienceFits =
-        !jobFilters.experience ||
-        !experienceKnown ||
-        ((job.minExperience == null || job.minExperience <= years) &&
-          (job.maxExperience == null || job.maxExperience >= years));
-      return (
-        (!term ||
-          `${job.title} ${job.company.name} ${job.locations.join(" ")}`
-            .toLocaleLowerCase()
-            .includes(term)) &&
-        (!jobFilters.company || job.company.name === jobFilters.company) &&
-        (!location ||
-          job.locations.some((item) =>
-            item.toLocaleLowerCase().includes(location),
-          )) &&
-        experienceFits &&
-        (!jobFilters.minScore || (job.matchScore ?? 0) >= minimumScore)
-      );
+  const clear = () =>
+    setF({
+      q: "",
+      location: "",
+      india: false,
+      workMode: "",
+      minScore: "",
+      sort: "match",
     });
-  }, [jobs, query, jobFilters]);
+
   async function save(job: Job) {
-    const alreadySaved = saved.includes(job.id);
+    const already = saved.includes(job.id);
     const r = await fetch(`${api}/api/jobs/${job.id}/save`, {
-      method: alreadySaved ? "DELETE" : "POST",
-      ...(!alreadySaved
+      method: already ? "DELETE" : "POST",
+      ...(!already
         ? { headers: { "content-type": "application/json" }, body: "{}" }
         : {}),
     }).catch(() => null);
-    if (!r?.ok) {
-      setNotice("Could not save this role.");
-      return;
-    }
-    setSaved(
-      alreadySaved ? saved.filter((x) => x !== job.id) : [...saved, job.id],
-    );
+    if (!r?.ok) return setNotice("Could not save this job.");
+    setSaved(already ? saved.filter((x) => x !== job.id) : [...saved, job.id]);
   }
-  async function updateStatus(job: Job, status = "Shortlisted") {
+  async function track(job: Job) {
     const r = await fetch(`${api}/api/applications`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ jobId: job.id, status }),
+      body: JSON.stringify({ jobId: job.id, status: "Shortlisted" }),
     }).catch(() => null);
     setNotice(
       r?.ok
-        ? `Role status updated to ${status}.`
-        : "The role status was not updated.",
+        ? "Added to your tracker."
+        : "Could not add this job to your tracker.",
     );
   }
-  async function prepareApplication(job: Job) {
-    if (!selectedResume) {
-      setNotice("Upload and review a resume in your profile first.");
-      return;
-    }
-    const response = await fetch(`${api}/api/jobs/${job.id}/prepare`, {
+  async function prepare(job: Job) {
+    if (!selectedResume)
+      return setNotice("Add and confirm a resume in Profile first.");
+    const r = await fetch(`${api}/api/jobs/${job.id}/prepare`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ resumeId: selectedResume }),
     });
-    const result = await response.json();
+    const result = await r.json();
     setNotice(
-      response.ok
-        ? "Application draft prepared. Review it in your tracker."
-        : (result.error ?? "Could not prepare the application."),
+      r.ok
+        ? "Draft ready. Review it in your tracker."
+        : (result.error ?? "Could not prepare the draft."),
     );
   }
+
   return (
     <VStack gap={4}>
-      <Heading level={1}>Discover jobs</Heading>
-      <section className="feed" id="jobs">
-        <HStack hAlign="between" vAlign="center" wrap="wrap">
-          <VStack gap={1}>
-            <Heading level={3}>Recommended for you</Heading>
-            <Text type="supporting" color="secondary">
-              Product-company jobs matched to your preferences
+      <VStack gap={1}>
+        <Heading level={1}>Jobs</Heading>
+        <Text color="secondary">
+          Openings from company career pages, refreshed every hour.
+        </Text>
+      </VStack>
+
+      <HStack gap={2} className="tabs" role="tablist">
+        <button
+          role="tab"
+          aria-selected={tab === "matched"}
+          className={tab === "matched" ? "tab on" : "tab"}
+          onClick={() => setTab("matched")}
+        >
+          Best matches
+        </button>
+        <button
+          role="tab"
+          aria-selected={tab === "all"}
+          className={tab === "all" ? "tab on" : "tab"}
+          onClick={() => setTab("all")}
+        >
+          All jobs
+        </button>
+      </HStack>
+
+      <section className="toolbar" aria-label="Filter jobs">
+        <input
+          aria-label="Search jobs"
+          placeholder="Search title or company"
+          value={f.q}
+          onChange={(e) => setF({ ...f, q: e.target.value })}
+        />
+        <input
+          aria-label="City"
+          placeholder="City"
+          list="job-cities"
+          value={f.location}
+          onChange={(e) => setF({ ...f, location: e.target.value })}
+        />
+        <datalist id="job-cities">
+          {cities.map((c) => (
+            <option key={c} value={c} />
+          ))}
+        </datalist>
+        <select
+          aria-label="Work mode"
+          value={f.workMode}
+          onChange={(e) => setF({ ...f, workMode: e.target.value })}
+        >
+          <option value="">Any work mode</option>
+          <option>Remote</option>
+          <option>Hybrid</option>
+          <option>On-site</option>
+        </select>
+        {tab === "matched" && (
+          <select
+            aria-label="Minimum match"
+            value={f.minScore}
+            onChange={(e) => setF({ ...f, minScore: e.target.value })}
+          >
+            <option value="">Match 70% and up</option>
+            <option value="50">Match 50% and up</option>
+            <option value="85">Match 85% and up</option>
+          </select>
+        )}
+        <select
+          aria-label="Sort"
+          value={f.sort}
+          onChange={(e) => setF({ ...f, sort: e.target.value })}
+        >
+          {tab === "matched" && <option value="match">Best match first</option>}
+          <option value="newest">Newest first</option>
+        </select>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={f.india}
+            onChange={(e) => setF({ ...f, india: e.target.checked })}
+          />
+          India only
+        </label>
+      </section>
+
+      <HStack hAlign="between" vAlign="center" wrap="wrap" gap={2}>
+        <Text type="supporting" color="secondary" role="status">
+          {loading
+            ? "Loading jobs…"
+            : failed
+              ? "Jobs could not be loaded. Try again in a moment."
+              : `${total.toLocaleString("en-IN")} ${total === 1 ? "job" : "jobs"}${total > jobs.length ? `, showing the top ${jobs.length}` : ""}`}
+        </Text>
+        {filtering && (
+          <Button label="Clear filters" variant="ghost" onClick={clear} />
+        )}
+      </HStack>
+
+      {notice && (
+        <p className="notice" role="status">
+          {notice}
+        </p>
+      )}
+
+      {!loading && !failed && tab === "matched" && !ranked && (
+        <Card>
+          <VStack gap={2}>
+            <Heading level={4}>No job matches your profile closely yet</Heading>
+            <Text color="secondary">
+              These are the latest openings instead. To get ranked matches, add
+              broader roles or more cities in your profile, or confirm your
+              resume.
             </Text>
+            <HStack gap={2} wrap="wrap">
+              <Link href="/profile" className="apply">
+                Edit profile
+              </Link>
+              <Button
+                label="Browse all jobs"
+                variant="secondary"
+                onClick={() => setTab("all")}
+              />
+            </HStack>
           </VStack>
-          <HStack gap={2} wrap="wrap">
-            <input
-              aria-label="Search jobs"
-              placeholder="Search title or company"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            <select
-              aria-label="Filter jobs by company"
-              value={jobFilters.company}
-              onChange={(event) =>
-                setJobFilters({
-                  ...jobFilters,
-                  company: event.target.value,
-                })
-              }
-            >
-              <option value="">All companies</option>
-              {jobCompanies.map((company) => (
-                <option key={company}>{company}</option>
-              ))}
-            </select>
-            <input
-              aria-label="Filter jobs by location"
-              placeholder="Location"
-              value={jobFilters.location}
-              onChange={(event) =>
-                setJobFilters({
-                  ...jobFilters,
-                  location: event.target.value,
-                })
-              }
-            />
-            <input
-              aria-label="Filter jobs by experience"
-              type="number"
-              min="0"
-              placeholder="Years"
-              value={jobFilters.experience}
-              onChange={(event) =>
-                setJobFilters({
-                  ...jobFilters,
-                  experience: event.target.value,
-                })
-              }
-            />
-            <input
-              aria-label="Filter jobs by minimum match score"
-              type="number"
-              min="0"
-              max="100"
-              placeholder="Min match %"
-              value={jobFilters.minScore}
-              onChange={(event) =>
-                setJobFilters({
-                  ...jobFilters,
-                  minScore: event.target.value,
-                })
-              }
-            />
-          </HStack>
-        </HStack>
-        <p className="notice">{notice}</p>
-        <VStack gap={3}>
-          {visible.map((job) => (
+        </Card>
+      )}
+
+      <VStack gap={3}>
+        {jobs.map((job) => {
+          const exp = experience(job);
+          return (
             <Card key={job.id}>
               <article className="job">
-                <HStack hAlign="between" vAlign="start" wrap="wrap">
-                  <VStack gap={1}>
-                    <HStack gap={2} vAlign="center">
-                      <HStack
-                        className="company-logo"
-                        hAlign="center"
-                        vAlign="center"
-                      >
-                        <Text type="label">{job.company.name.slice(0, 1)}</Text>
-                      </HStack>
-                      <Text type="label">
-                        {job.company.name} · {job.company.category}
-                      </Text>
-                      <HStack className="verified">
-                        <Text type="supporting">Verified product company</Text>
-                      </HStack>
-                    </HStack>
+                <HStack hAlign="between" vAlign="start" gap={3}>
+                  <VStack gap={1} className="job-main">
+                    <Text type="supporting" color="secondary">
+                      {job.company.name}
+                    </Text>
                     <Heading level={4}>{job.title}</Heading>
                     <Text type="supporting" color="secondary">
-                      {job.locations.join(" · ") || "India"} ·{" "}
-                      {job.workMode ?? "Not specified"} ·{" "}
-                      {job.employmentType ?? "Not specified"} · Experience{" "}
-                      {job.minExperience == null && job.maxExperience == null
-                        ? "not specified"
-                        : `${job.minExperience ?? "0"}–${job.maxExperience ?? "open-ended"} years`}
+                      {[
+                        job.locations.slice(0, 3).join(" · ") ||
+                          "Location not listed",
+                        job.workMode,
+                        exp,
+                        posted(job),
+                      ]
+                        .filter(Boolean)
+                        .join("  ·  ")}
                     </Text>
                   </VStack>
                   {job.matchScore != null && (
                     <VStack className="score" gap={0}>
-                      <Heading level={3}>
-                        {job.matchScore == null
-                          ? "Not ranked"
-                          : `${job.matchScore}%`}
-                      </Heading>
+                      <Heading level={3}>{job.matchScore}%</Heading>
                       <Text type="supporting" color="secondary">
                         match
                       </Text>
                     </VStack>
                   )}
                 </HStack>
-                <HStack gap={2} wrap="wrap">
-                  {(job.matchingSkills ?? []).map((s) => (
-                    <HStack className="skill" key={s}>
-                      <Text type="supporting">{s}</Text>
-                    </HStack>
-                  ))}
-                  {(job.missingSkills ?? []).slice(0, 3).map((s) => (
-                    <HStack className="skill missing" key={s}>
-                      <Text type="supporting">Missing · {s}</Text>
-                    </HStack>
-                  ))}
-                </HStack>
-                <HStack hAlign="between" vAlign="center" wrap="wrap">
-                  <Text type="supporting" color="secondary">
-                    Discovered{" "}
-                    {job.discoveredAt
-                      ? new Date(job.discoveredAt).toLocaleDateString()
-                      : "date unavailable"}{" "}
-                    · {job.source} ·{" "}
-                    {job.postedAt
-                      ? new Date(job.postedAt).toLocaleDateString()
-                      : "Posting date unavailable"}
-                  </Text>
-                  <HStack gap={2}>
-                    <Button
-                      label={saved.includes(job.id) ? "Saved" : "Save role"}
-                      variant="secondary"
-                      onClick={() => void save(job)}
-                    />
-                    <Button
-                      label="Shortlist role"
-                      variant="secondary"
-                      onClick={() => void updateStatus(job)}
-                    />
-                    <Button
-                      label="Prepare application"
-                      variant="secondary"
-                      isDisabled={!selectedResume}
-                      onClick={() => void prepareApplication(job)}
-                    />
-                    <a
-                      className="apply"
-                      href={job.url}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Open official posting ↗
-                    </a>
+                {(job.matchingSkills?.length ?? 0) > 0 && (
+                  <HStack gap={2} wrap="wrap">
+                    {job.matchingSkills!.slice(0, 6).map((s) => (
+                      <HStack className="skill" key={s}>
+                        <Text type="supporting">{s}</Text>
+                      </HStack>
+                    ))}
+                    {(job.missingSkills ?? []).slice(0, 2).map((s) => (
+                      <HStack className="skill missing" key={s}>
+                        <Text type="supporting">Missing · {s}</Text>
+                      </HStack>
+                    ))}
                   </HStack>
+                )}
+                <HStack gap={2} wrap="wrap" vAlign="center">
+                  <a
+                    className="apply"
+                    href={job.url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Apply on company site
+                  </a>
+                  <Button
+                    label={saved.includes(job.id) ? "Saved" : "Save"}
+                    variant="secondary"
+                    onClick={() => void save(job)}
+                  />
+                  <Button
+                    label="Track"
+                    variant="ghost"
+                    onClick={() => void track(job)}
+                  />
+                  <Button
+                    label="Tailor resume"
+                    variant="ghost"
+                    isDisabled={!selectedResume}
+                    onClick={() => void prepare(job)}
+                  />
                 </HStack>
               </article>
             </Card>
-          ))}
-        </VStack>
-        {!visible.length && (
-          <Card>
-            <VStack gap={2}>
-              <Heading level={4}>No jobs to show</Heading>
-              <Text color="secondary">
-                {jobs.length
-                  ? "No jobs match this search."
-                  : "No openings yet. Add your profile and resume, then check again after the next hourly sync."}
-              </Text>
-              {session?.role === "admin" && (
-                <Button
-                  label="Manage company registry"
-                  variant="secondary"
-                  onClick={() => location.assign("/admin/companies")}
-                />
-              )}
-            </VStack>
-          </Card>
-        )}
-      </section>
+          );
+        })}
+      </VStack>
+
+      {!loading && !failed && !jobs.length && (
+        <Card>
+          <VStack gap={2}>
+            <Heading level={4}>No jobs found</Heading>
+            <Text color="secondary">
+              {filtering
+                ? "Nothing fits these filters. Try a different city or remove a filter."
+                : "No openings yet. They appear after the next hourly sync."}
+            </Text>
+            {filtering && (
+              <Button
+                label="Clear filters"
+                variant="secondary"
+                onClick={clear}
+              />
+            )}
+            {session?.role === "admin" && (
+              <Link href="/admin/companies" className="apply">
+                Manage companies
+              </Link>
+            )}
+          </VStack>
+        </Card>
+      )}
     </VStack>
   );
 }

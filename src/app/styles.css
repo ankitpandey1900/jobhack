@@ -262,6 +262,45 @@ label {
   color: var(--color-text-secondary);
 }
 
+.tabs {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tab {
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    color 120ms ease,
+    border-color 120ms ease;
+}
+
+.tab.on {
+  color: var(--color-text);
+  border-bottom-color: var(--color-accent);
+}
+
+.toolbar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.toolbar input:not([type="checkbox"]),
+.toolbar select {
+  width: 100%;
+}
+
+.job-main {
+  min-width: 0;
+}
+
 .step {
   padding: 0.75rem 0;
   border-top: 1px solid var(--color-border);

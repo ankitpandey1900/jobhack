@@ -48,7 +48,7 @@ const cityAliases: [RegExp, string][] = [
   [/\bpoona\b/g, "pune"],
   [/\bnew delhi\b/g, "delhi"],
 ];
-const normLoc = (s: string) =>
+export const normLoc = (s: string) =>
   cityAliases.reduce((t, [re, to]) => t.replace(re, to), norm(s));
 const skillVocabulary = [
   "TypeScript",

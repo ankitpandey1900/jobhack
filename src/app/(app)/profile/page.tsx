@@ -124,7 +124,7 @@ export default function ProfilePage() {
     setParsed(null);
     setNotice(
       refreshed
-        ? "Resume saved. Your skills are on your profile and your matches are updated."
+        ? "Resume saved and your skills are on your profile. Your matches are updating and will be ready in about half a minute."
         : "Resume saved. Your skills are on your profile. Press Save and refresh matches to update your jobs.",
     );
   }
@@ -151,7 +151,7 @@ export default function ProfilePage() {
     setBusy("");
     setNotice(
       refreshed
-        ? "Saved. Your matches are updated."
+        ? "Saved. Your matches are updating and will be ready in about half a minute."
         : "Saved. Matches could not be refreshed just now; try again in a minute.",
     );
   }
@@ -179,7 +179,7 @@ export default function ProfilePage() {
       {notice && (
         <p className="notice" role="status">
           {notice}{" "}
-          {notice.includes("updated") && (
+          {notice.includes("updating") && (
             <Link href="/jobs">See your jobs</Link>
           )}
         </p>

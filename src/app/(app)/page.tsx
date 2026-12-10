@@ -17,6 +17,7 @@ const get = (path: string) =>
 
 export default function OverviewPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
+  const [matchedTotal, setMatchedTotal] = useState(0);
   const [saved, setSaved] = useState(0);
   const [applications, setApplications] = useState(0);
   const [reminders, setReminders] = useState<any[]>([]);
@@ -25,7 +26,11 @@ export default function OverviewPage() {
   const [telegram, setTelegram] = useState(true);
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    void get("/api/jobs?matched=true").then((d) => setJobs(d?.jobs ?? []));
+    void get("/api/jobs?matched=true").then((d) => {
+      // Only ranked results count; the unranked fallback is just the latest openings.
+      setJobs(d?.ranked ? d.jobs : []);
+      setMatchedTotal(d?.ranked ? (d.total ?? d.jobs.length) : 0);
+    });
     void get("/api/jobs/saved").then((d) => setSaved(d?.jobIds?.length ?? 0));
     void get("/api/applications").then((d) => setApplications(d?.length ?? 0));
     void get("/api/reminders?days=7").then((d) => setReminders(d ?? []));
@@ -130,7 +135,7 @@ export default function OverviewPage() {
         <>
           <Grid columns={{ minWidth: 180, max: 4, repeat: "fit" }} gap={3}>
             {[
-              ["Matched jobs", String(jobs.length), "Ranked for your profile"],
+              ["Matched jobs", String(matchedTotal), "Ranked for your profile"],
               ["Strong matches", String(strong.length), "80% match or above"],
               ["Saved roles", String(saved), "In your shortlist"],
               [
