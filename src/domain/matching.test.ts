@@ -83,3 +83,28 @@ describe("source deduplication", () => {
     expect(dedupeJobs([job, job])).toHaveLength(1);
   });
 });
+
+describe("matching edge cases", () => {
+  const company = { isProductCompany: true, classificationVerified: true, active: true };
+  const prefs = {
+    roles: ["Data Engineer"],
+    skills: ["SQL"],
+    locations: ["Bangalore"],
+    workModes: ["Remote", "Hybrid"],
+  };
+  it("treats Bengaluru as Bangalore and an unstated work mode as unknown", () => {
+    const r = scoreJob(
+      { title: "Senior Data Engineer", description: "SQL", locations: ["Bengaluru, India"], workMode: null, company },
+      prefs,
+    );
+    expect(r.hardFilterReasons).toEqual([]);
+    expect(r.score).toBeGreaterThan(0);
+  });
+  it("does not match every role when the title has no Latin letters", () => {
+    const r = scoreJob(
+      { title: "デリバリー", description: "", locations: ["Bengaluru"], workMode: null, company },
+      prefs,
+    );
+    expect(r.hardFilterReasons).toContain("Role does not match preferences");
+  });
+});

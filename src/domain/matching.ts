@@ -38,6 +38,18 @@ const norm = (s: string) =>
     .replace(/[^a-z0-9+#. ]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+// Indian city names that mean the same place, so "Bangalore" matches "Bengaluru".
+const cityAliases: [RegExp, string][] = [
+  [/\bbengaluru\b/g, "bangalore"],
+  [/\bgurugram\b/g, "gurgaon"],
+  [/\bbombay\b/g, "mumbai"],
+  [/\bmadras\b/g, "chennai"],
+  [/\bcalcutta\b/g, "kolkata"],
+  [/\bpoona\b/g, "pune"],
+  [/\bnew delhi\b/g, "delhi"],
+];
+const normLoc = (s: string) =>
+  cityAliases.reduce((t, [re, to]) => t.replace(re, to), norm(s));
 const skillVocabulary = [
   "TypeScript",
   "JavaScript",
@@ -111,10 +123,15 @@ export function scoreJob(job: MatchJob, p: Preferences) {
     : available.length
       ? 50
       : 0;
-  const title = p.roles.some(
-    (r) =>
-      norm(job.title).includes(norm(r)) || norm(r).includes(norm(job.title)),
-  )
+  const jobTitle = norm(job.title);
+  const title = p.roles.some((r) => {
+    const role = norm(r);
+    // An empty normalised title (e.g. non-Latin text) must never match every role.
+    return (
+      Boolean(role && jobTitle) &&
+      (jobTitle.includes(role) || role.includes(jobTitle))
+    );
+  })
     ? 100
     : 0;
   const min = p.minExperience,
@@ -136,16 +153,19 @@ export function scoreJob(job: MatchJob, p: Preferences) {
     p.locations.length === 0 || job.locations.length === 0
       ? 50
       : p.locations.some((l) =>
-            job.locations.some((j) => norm(j).includes(norm(l))),
+            job.locations.some((j) => normLoc(j).includes(normLoc(l))),
           )
         ? 100
         : 0;
+  // A posting that does not state its work mode is unknown, not a mismatch.
   const mode =
     p.workModes.length === 0
       ? 100
-      : p.workModes.some((m) => norm(job.workMode ?? "").includes(norm(m)))
-        ? 100
-        : 0;
+      : !norm(job.workMode ?? "")
+        ? 60
+        : p.workModes.some((m) => norm(job.workMode ?? "").includes(norm(m)))
+          ? 100
+          : 0;
   const components = {
     skills: skill,
     title,
