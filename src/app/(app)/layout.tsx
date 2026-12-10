@@ -59,6 +59,14 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     const timer = setInterval(check, 30_000);
     return () => clearInterval(timer);
   }, []);
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => setMenuOpen(false), [pathname]);
+  const signOut = async () => {
+    await authClient.signOut();
+    location.assign("/login");
+  };
+  const apiLabel =
+    apiUp === null ? "Checking API" : apiUp ? "API connected" : "API offline";
   const active = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
   const link = ({ href, label, icon: Icon }: (typeof nav)[number]) => (
@@ -107,6 +115,57 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             </VStack>
           </Card>
         </aside>
+        <header className="mobile-top">
+          <HStack gap={2} vAlign="center">
+            <HStack className="brand-mark" hAlign="center" vAlign="center">
+              <Text type="label">JH</Text>
+            </HStack>
+            <Heading level={4}>JobHack</Heading>
+          </HStack>
+          <Button
+            label={menuOpen ? "Close" : "Menu"}
+            variant="secondary"
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
+          />
+        </header>
+        {menuOpen && (
+          <nav id="mobile-menu" className="menu-sheet" aria-label="Account">
+            <Text type="supporting" color="secondary">
+              {session?.email ?? ""}
+            </Text>
+            {session?.role === "admin" && (
+              <>
+                <Text type="supporting" color="secondary" className="nav-label">
+                  Admin
+                </Text>
+                {adminNav.map(link)}
+              </>
+            )}
+            <HStack gap={2} vAlign="center">
+              <HStack
+                className={`live-dot${apiUp === false ? " down" : apiUp === null ? " pending" : ""}`}
+                aria-hidden="true"
+              />
+              <Text type="supporting">{apiLabel}</Text>
+            </HStack>
+            <Button label="Sign out" variant="secondary" onClick={signOut} />
+          </nav>
+        )}
+        <nav className="tabbar" aria-label="Main">
+          {nav.map(({ href, label, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              className={active(href) ? "active" : undefined}
+              aria-current={active(href) ? "page" : undefined}
+            >
+              <Icon />
+              {label === "Discover jobs" ? "Jobs" : label}
+            </Link>
+          ))}
+        </nav>
         <section className="content">
           <header className="topbar">
             <Text type="supporting" color="secondary">
@@ -117,21 +176,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 className={`live-dot${apiUp === false ? " down" : apiUp === null ? " pending" : ""}`}
                 aria-hidden="true"
               />
-              <Text type="supporting">
-                {apiUp === null
-                  ? "Checking API"
-                  : apiUp
-                    ? "API connected"
-                    : "API offline"}
-              </Text>
-              <Button
-                label="Sign out"
-                variant="secondary"
-                onClick={async () => {
-                  await authClient.signOut();
-                  location.assign("/login");
-                }}
-              />
+              <Text type="supporting">{apiLabel}</Text>
+              <Button label="Sign out" variant="secondary" onClick={signOut} />
             </HStack>
           </header>
           {children}

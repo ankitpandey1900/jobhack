@@ -23,18 +23,23 @@ export default function OverviewPage() {
   const [hasProfile, setHasProfile] = useState(true);
   const [hasResume, setHasResume] = useState(true);
   const [telegram, setTelegram] = useState(true);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     void get("/api/jobs?matched=true").then((d) => setJobs(d?.jobs ?? []));
     void get("/api/jobs/saved").then((d) => setSaved(d?.jobIds?.length ?? 0));
     void get("/api/applications").then((d) => setApplications(d?.length ?? 0));
     void get("/api/reminders?days=7").then((d) => setReminders(d ?? []));
-    void get("/api/profile").then((d) => setHasProfile(Boolean(d?.profile)));
-    void get("/api/resumes").then((d) =>
-      setHasResume(Boolean(d?.some((r: any) => r.reviewedAt))),
-    );
-    void get("/api/notifications").then((d) =>
-      setTelegram(Boolean(d?.telegramConnected)),
-    );
+    void Promise.all([
+      get("/api/profile").then((d) =>
+        setHasProfile(Boolean(d?.profile?.preferredRoles?.length)),
+      ),
+      get("/api/resumes").then((d) =>
+        setHasResume(Boolean(d?.some((r: any) => r.reviewedAt))),
+      ),
+      get("/api/notifications").then((d) =>
+        setTelegram(Boolean(d?.telegramConnected)),
+      ),
+    ]).then(() => setReady(true));
   }, []);
   const strong = jobs.filter((j) => (j.matchScore ?? 0) >= 80);
   const top = [...jobs]
@@ -42,17 +47,28 @@ export default function OverviewPage() {
     .slice(0, 5);
   const steps = [
     {
-      done: hasProfile,
-      label: "Add your roles, skills and cities",
-      href: "/profile",
+      done: hasResume,
+      label: "Add your resume",
+      hint: "Upload a PDF or DOCX. We read your skills for you.",
+      action: "Add resume",
+      href: "/profile#resume",
     },
     {
-      done: hasResume,
-      label: "Upload and review your resume",
-      href: "/profile",
+      done: hasProfile,
+      label: "Choose your roles and cities",
+      hint: "Tell us what you are looking for and where.",
+      action: "Set preferences",
+      href: "/profile#profile",
     },
-    { done: telegram, label: "Connect Telegram for alerts", href: "/settings" },
+    {
+      done: telegram,
+      label: "Connect Telegram (optional)",
+      hint: "Get a message when a strong match appears.",
+      action: "Connect",
+      href: "/settings",
+    },
   ];
+  const setupDone = hasResume && hasProfile;
   return (
     <VStack gap={5}>
       <VStack gap={1}>
@@ -66,91 +82,125 @@ export default function OverviewPage() {
         </Text>
         <Heading level={1}>Overview</Heading>
       </VStack>
-      <Grid columns={{ minWidth: 180, max: 4, repeat: "fit" }} gap={3}>
-        {[
-          [
-            "Live opportunities",
-            String(jobs.length),
-            "From verified company boards",
-          ],
-          ["Strong matches", String(strong.length), "80% match or above"],
-          ["Saved roles", String(saved), "In your shortlist"],
-          ["Applications", String(applications), "Tracked in this workspace"],
-        ].map(([label, value, detail]) => (
-          <Card key={label}>
-            <VStack gap={2}>
-              <Text type="supporting" color="secondary">
-                {label}
-              </Text>
-              <Heading level={2}>{value}</Heading>
-              <Text type="supporting" color="secondary">
-                {detail}
-              </Text>
-            </VStack>
-          </Card>
-        ))}
-      </Grid>
-      {steps.some((s) => !s.done) && (
-        <Card>
-          <VStack gap={2}>
-            <Heading level={4}>Finish setting up</Heading>
-            {steps
-              .filter((s) => !s.done)
-              .map((s) => (
-                <Link key={s.label} href={s.href}>
-                  {s.label}
-                </Link>
-              ))}
-          </VStack>
-        </Card>
+      {!ready && (
+        <Text color="secondary" role="status">
+          Loading your setup…
+        </Text>
       )}
-      <Grid columns={{ minWidth: 320, max: 2, repeat: "fit" }} gap={3}>
-        <Card>
-          <VStack gap={2}>
-            <HStack hAlign="between" vAlign="center">
-              <Heading level={4}>Top matches</Heading>
-              <Link href="/jobs">View all</Link>
-            </HStack>
-            {top.length ? (
-              top.map((job) => (
-                <HStack key={job.id} hAlign="between" vAlign="center">
-                  <VStack gap={0}>
-                    <Text type="label">{job.title}</Text>
-                    <Text type="supporting" color="secondary">
-                      {job.company.name}
-                    </Text>
-                  </VStack>
-                  <Text type="label">
-                    {job.matchScore == null ? "—" : `${job.matchScore}%`}
-                  </Text>
-                </HStack>
-              ))
-            ) : (
-              <Text color="secondary">
-                No postings yet. They appear after the next sync.
-              </Text>
-            )}
+      {ready && !setupDone && (
+        <section className="company-panel">
+          <VStack gap={1}>
+            <Heading level={3}>Get started</Heading>
+            <Text color="secondary">
+              JobHack finds product-company jobs in India, ranks them against
+              your resume and tells you on Telegram when a strong match appears.
+              Set it up in three steps.
+            </Text>
           </VStack>
-        </Card>
-        <Card>
-          <VStack gap={2}>
-            <HStack hAlign="between" vAlign="center">
-              <Heading level={4}>Follow-ups due in 7 days</Heading>
-              <Link href="/applications">Tracker</Link>
-            </HStack>
-            {reminders.length ? (
-              reminders.map((r) => (
-                <Link key={r.id} href={`/applications/${r.id}`}>
-                  {new Date(r.followUpAt).toLocaleDateString()} · {r.job.title}{" "}
-                  · {r.job.company.name}
+          {steps.map((step, index) => (
+            <HStack
+              key={step.label}
+              className={`step${step.done ? " done" : ""}`}
+              gap={3}
+              vAlign="center"
+            >
+              <HStack className="step-num" hAlign="center" vAlign="center">
+                <Text type="label">{index + 1}</Text>
+              </HStack>
+              <VStack gap={0} className="step-text">
+                <Text type="label">{step.label}</Text>
+                <Text type="supporting" color="secondary">
+                  {step.hint}
+                </Text>
+              </VStack>
+              {step.done ? (
+                <Text type="supporting" color="secondary">
+                  Done
+                </Text>
+              ) : (
+                <Link href={step.href} className="apply">
+                  {step.action}
                 </Link>
-              ))
-            ) : (
-              <Text color="secondary">Nothing due</Text>
-            )}
-          </VStack>
-        </Card>
-      </Grid>
+              )}
+            </HStack>
+          ))}
+        </section>
+      )}
+      {ready && setupDone && (
+        <>
+          <Grid columns={{ minWidth: 180, max: 4, repeat: "fit" }} gap={3}>
+            {[
+              ["Matched jobs", String(jobs.length), "Ranked for your profile"],
+              ["Strong matches", String(strong.length), "80% match or above"],
+              ["Saved roles", String(saved), "In your shortlist"],
+              [
+                "Applications",
+                String(applications),
+                "Tracked in this workspace",
+              ],
+            ].map(([label, value, detail]) => (
+              <Card key={label}>
+                <VStack gap={2}>
+                  <Text type="supporting" color="secondary">
+                    {label}
+                  </Text>
+                  <Heading level={2}>{value}</Heading>
+                  <Text type="supporting" color="secondary">
+                    {detail}
+                  </Text>
+                </VStack>
+              </Card>
+            ))}
+          </Grid>
+          <Grid columns={{ minWidth: 320, max: 2, repeat: "fit" }} gap={3}>
+            <Card>
+              <VStack gap={2}>
+                <HStack hAlign="between" vAlign="center">
+                  <Heading level={4}>Top matches</Heading>
+                  <Link href="/jobs">View all</Link>
+                </HStack>
+                {top.length ? (
+                  top.map((job) => (
+                    <HStack key={job.id} hAlign="between" vAlign="center">
+                      <VStack gap={0}>
+                        <Text type="label">{job.title}</Text>
+                        <Text type="supporting" color="secondary">
+                          {job.company.name}
+                        </Text>
+                      </VStack>
+                      <Text type="label">
+                        {job.matchScore == null ? "—" : `${job.matchScore}%`}
+                      </Text>
+                    </HStack>
+                  ))
+                ) : (
+                  <Text color="secondary">
+                    No postings yet. They appear after the next sync.
+                  </Text>
+                )}
+              </VStack>
+            </Card>
+            <Card>
+              <VStack gap={2}>
+                <HStack hAlign="between" vAlign="center">
+                  <Heading level={4}>Follow-ups due in 7 days</Heading>
+                  <Link href="/applications">Tracker</Link>
+                </HStack>
+                {reminders.length ? (
+                  reminders.map((r) => (
+                    <Link key={r.id} href={`/applications/${r.id}`}>
+                      {new Date(r.followUpAt).toLocaleDateString()} ·{" "}
+                      {r.job.title} · {r.job.company.name}
+                    </Link>
+                  ))
+                ) : (
+                  <Text color="secondary">Nothing due</Text>
+                )}
+              </VStack>
+            </Card>
+          </Grid>
+        </>
+      )}
     </VStack>
   );
 }

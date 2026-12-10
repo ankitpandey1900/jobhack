@@ -29,10 +29,13 @@ export default function JobsPage() {
         if (!r.ok) throw new Error("API unavailable");
         const d = await r.json();
         setJobs(d.jobs);
+        const ranked = d.jobs.some((j: any) => j.matchScore != null);
         setNotice(
-          d.jobs.length
-            ? "Showing live postings from verified company boards."
-            : "No live postings yet.",
+          !d.jobs.length
+            ? "No live postings yet."
+            : ranked
+              ? "Jobs ranked for your profile."
+              : "Latest openings from verified companies. Add your profile and resume to see them ranked for you.",
         );
       })
       .catch(() =>
@@ -234,14 +237,18 @@ export default function JobsPage() {
                         : `${job.minExperience ?? "0"}–${job.maxExperience ?? "open-ended"} years`}
                     </Text>
                   </VStack>
-                  <VStack className="score" gap={0}>
-                    <Heading level={3}>
-                      {job.matchScore == null ? "—" : `${job.matchScore}%`}
-                    </Heading>
-                    <Text type="supporting" color="secondary">
-                      match
-                    </Text>
-                  </VStack>
+                  {job.matchScore != null && (
+                    <VStack className="score" gap={0}>
+                      <Heading level={3}>
+                        {job.matchScore == null
+                          ? "Not ranked"
+                          : `${job.matchScore}%`}
+                      </Heading>
+                      <Text type="supporting" color="secondary">
+                        match
+                      </Text>
+                    </VStack>
+                  )}
                 </HStack>
                 <HStack gap={2} wrap="wrap">
                   {(job.matchingSkills ?? []).map((s) => (
@@ -304,7 +311,7 @@ export default function JobsPage() {
               <Text color="secondary">
                 {jobs.length
                   ? "No jobs match this search."
-                  : "No verified company board has returned vacancies yet. New postings appear after each hourly sync."}
+                  : "No openings yet. Add your profile and resume, then check again after the next hourly sync."}
               </Text>
               {session?.role === "admin" && (
                 <Button

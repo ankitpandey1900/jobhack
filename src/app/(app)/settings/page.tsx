@@ -161,7 +161,7 @@ export default function SettingsPage() {
               <option value="weekly">Weekly</option>
             </select>
           </label>
-          <label>
+          <label className="check">
             <input
               type="checkbox"
               checked={prefs.enabled}
@@ -171,7 +171,7 @@ export default function SettingsPage() {
             />{" "}
             Enable alerts
           </label>
-          <label>
+          <label className="check">
             <input
               type="checkbox"
               checked={prefs.dailyDigest}

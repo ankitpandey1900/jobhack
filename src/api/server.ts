@@ -143,7 +143,13 @@ app.get("/health", health);
 // Same check behind the authenticated proxy, for the dashboard status dot.
 app.get("/api/health", health);
 app.setErrorHandler((error, _request, reply) => {
-  const e = error as Error & { statusCode?: number };
+  const e = error as Error & { statusCode?: number; code?: string };
+  // A malformed id or a null character in input is the caller's mistake, not a server fault.
+  if (
+    e.code === "P2023" ||
+    /invalid byte sequence|Error creating UUID/i.test(e.message)
+  )
+    return reply.code(400).send({ error: "Invalid request" });
   const safeMessage = safeErrorMessage(e);
   app.log.error({ error: safeMessage }, "Request failed");
   reply.code(e.statusCode ?? 500).send({
@@ -233,7 +239,8 @@ app.get("/api/companies", async (req: any) => {
     orderBy: [{ priority: "desc" }, { name: "asc" }],
   });
 });
-app.get("/api/connectors/health", async () => {
+app.get("/api/connectors/health", async (_req, reply) => {
+  if (!requireAdmin(reply)) return;
   const companies = await db.company.findMany({
     include: {
       source: true,
@@ -1564,7 +1571,27 @@ app.put("/api/resumes/:id/review", async (req: any, reply) => {
   });
   if (!updated.count)
     return reply.code(404).send({ error: "Resume not found" });
-  return { reviewed: true };
+  // Matching reads the profile's skills, so a confirmed resume must feed them (existing skills are kept).
+  const have = new Set(
+    (
+      await db.userSkill.findMany({ where: { userId }, select: { name: true } })
+    ).map((skill) => skill.name.toLowerCase()),
+  );
+  const add = [
+    ...new Set(fields.skills.map((name) => name.trim()).filter(Boolean)),
+  ].filter((name) => !have.has(name.toLowerCase()));
+  if (add.length)
+    await db.userSkill.createMany({
+      data: add.map((name) => ({ name, userId })),
+      skipDuplicates: true,
+    });
+  if (fields.name?.trim())
+    await db.userProfile.upsert({
+      where: { userId },
+      create: { userId, name: fields.name.trim() },
+      update: {},
+    });
+  return { reviewed: true, skillsAdded: add.length };
 });
 app.get("/api/resumes/:id/file", async (req: any, reply) => {
   const userId = currentUserId();

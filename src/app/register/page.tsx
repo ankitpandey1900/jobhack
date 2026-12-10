@@ -16,7 +16,6 @@ export default function RegisterPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [inviteCode, setInviteCode] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -43,20 +42,14 @@ export default function RegisterPage() {
       setError("Choose a password with at least 12 characters.");
       return;
     }
-    setVerificationSent(true);
     setLoading(true);
     try {
-      const result = await authClient.signUp.email(
-        {
-          name: cleanName,
-          email: cleanEmail,
-          password,
-          callbackURL: "/login?verification=success",
-        },
-        inviteCode.trim()
-          ? { headers: { "x-invite-code": inviteCode.trim() } }
-          : undefined,
-      );
+      const result = await authClient.signUp.email({
+        name: cleanName,
+        email: cleanEmail,
+        password,
+        callbackURL: "/login?verification=success",
+      });
       if (result.error) {
         setError(result.error.message ?? "Could not create the account.");
         return;
@@ -65,6 +58,7 @@ export default function RegisterPage() {
         window.location.href = "/";
         return;
       }
+      setVerificationSent(true);
       setMessage(
         "If this address can receive a new verification link, it will arrive shortly.",
       );
@@ -117,8 +111,7 @@ export default function RegisterPage() {
             <form onSubmit={register}>
               <VStack gap={4}>
                 <Text color="secondary">
-                  Verify your email before signing in. Use at least 12
-                  characters for your password.
+                  Use at least 12 characters for your password.
                 </Text>
                 {error && <Banner status="error" title={error} />}
                 {message && <Banner status="success" title={message} />}
@@ -145,11 +138,6 @@ export default function RegisterPage() {
                   value={password}
                   onChange={setPassword}
                   isRequired
-                />
-                <TextInput
-                  label="Invite code"
-                  value={inviteCode}
-                  onChange={setInviteCode}
                 />
                 <Button
                   label="Create account"

@@ -21,7 +21,9 @@ const config: NextConfig = {
   // Keep `next dev` artifacts separate from `next build` so either command can
   // run while the other process is still shutting down without corrupting the
   // route and React client manifests.
-  distDir: process.env.NODE_ENV === "development" ? ".next-dev" : ".next",
+  distDir:
+    process.env.NEXT_DIST_DIR ??
+    (process.env.NODE_ENV === "development" ? ".next-dev" : ".next"),
   async headers() {
     return [
       {
