@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { basename, join, resolve, sep } from "node:path";
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 import { withDbRetry } from "../lib/dbRetry";
 import { verificationRequired } from "../lib/verification";
 import { GreenhouseConnector } from "../connectors/greenhouse";
@@ -879,6 +879,35 @@ app.post("/api/companies/:id/sync", async (req: any, reply) => {
     activeCompanySyncs.delete(company.id);
   }
 });
+const cityGroups = [
+  ["bangalore", "bengaluru"],
+  ["gurgaon", "gurugram"],
+  ["mumbai", "bombay"],
+  ["chennai", "madras"],
+  ["kolkata", "calcutta"],
+  ["pune", "poona"],
+  ["delhi"],
+];
+const indiaWords = [
+  "india",
+  ...cityGroups.flat(),
+  "hyderabad",
+  "noida",
+  "ahmedabad",
+  "kochi",
+  "jaipur",
+  "indore",
+  "chandigarh",
+  "coimbatore",
+  "thiruvananthapuram",
+];
+// Matches the location filter in the database so it covers every job, not just the newest few hundred.
+async function jobIdsInPlaces(patterns: string[]) {
+  const rows = await db.$queryRaw<{ id: string }[]>(
+    Prisma.sql`SELECT id FROM "Job" WHERE "isOpen" = true AND EXISTS (SELECT 1 FROM unnest(locations) AS place WHERE place ILIKE ANY(${patterns}))`,
+  );
+  return rows.map((row) => row.id);
+}
 const indiaPlace =
   /india|bengaluru|bangalore|hyderabad|pune|mumbai|delhi|gurgaon|gurugram|noida|chennai|kolkata|ahmedabad|kochi|jaipur|indore|chandigarh|coimbatore|thiruvananthapuram/i;
 app.get("/api/jobs", async (req: any) => {
@@ -906,8 +935,23 @@ app.get("/api/jobs", async (req: any) => {
     : null;
   const threshold =
     query.minScore ?? Number((matchConfig?.value as any)?.threshold ?? 70);
+  const idSets: string[][] = [];
+  if (query.india)
+    idSets.push(await jobIdsInPlaces(indiaWords.map((w) => `%${w}%`)));
+  if (query.location?.trim()) {
+    const key = normLoc(query.location);
+    const group = cityGroups.find((g) => g.includes(key)) ?? [key];
+    idSets.push(await jobIdsInPlaces(group.map((w) => `%${w}%`)));
+  }
+  const idFilter = idSets.length
+    ? idSets.reduce((a, b) => {
+        const keep = new Set(b);
+        return a.filter((id) => keep.has(id));
+      })
+    : null;
   const eligibleJob = {
     isOpen: true,
+    ...(idFilter ? { id: { in: idFilter } } : {}),
     company: {
       active: true,
       isProductCompany: true,
@@ -953,7 +997,7 @@ app.get("/api/jobs", async (req: any) => {
         ...(userId ? { matches: { where: { userId } } } : {}),
       },
       orderBy: { postedAt: { sort: "desc", nulls: "last" } },
-      take: 800,
+      take: 400,
     });
     rows = jobs.map((j: any) => ({ job: j, match: j.matches?.[0] }));
   }

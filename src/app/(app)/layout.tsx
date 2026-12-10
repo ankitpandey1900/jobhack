@@ -29,7 +29,7 @@ import {
 
 const nav = [
   { href: "/", label: "Overview", icon: OverviewIcon },
-  { href: "/jobs", label: "Discover jobs", icon: SearchIcon },
+  { href: "/jobs", label: "Jobs", icon: SearchIcon },
   { href: "/applications", label: "Applications", icon: ApplicationsIcon },
   { href: "/profile", label: "Profile", icon: ProfileIcon },
   { href: "/settings", label: "Settings", icon: SettingsIcon },
@@ -162,7 +162,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
               aria-current={active(href) ? "page" : undefined}
             >
               <Icon />
-              {label === "Discover jobs" ? "Jobs" : label}
+              {label}
             </Link>
           ))}
         </nav>

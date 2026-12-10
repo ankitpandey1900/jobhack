@@ -204,6 +204,7 @@ textarea {
 
 /* ---------- inputs ---------- */
 .feed input,
+.toolbar input,
 .form-grid input,
 .form-grid select,
 .resume-json,
