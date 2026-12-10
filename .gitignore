@@ -13,3 +13,5 @@ india-board-candidates.json
 *.log
 .claude/settings.local.json
 .claude/launch.json
+deploy-secrets.local.txt
+*.local.txt
