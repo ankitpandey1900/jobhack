@@ -14,8 +14,13 @@ const testAuthEmail = `better-auth-${crypto.randomUUID()}@example.test`;
 process.env.RESEND_API_KEY = "integration-mail-key";
 process.env.AUTH_EMAIL_FROM = "JobHack <integration@example.test>";
 process.env.INITIAL_ADMIN_EMAIL = testAuthEmail;
-const { auth } = await import("../lib/auth");
-const { prisma: authPrisma } = await import("../lib/prisma");
+// Loaded only when the suite runs: the auth module refuses to load without BETTER_AUTH_SECRET.
+let auth: (typeof import("../lib/auth"))["auth"];
+let authPrisma: (typeof import("../lib/prisma"))["prisma"];
+if (enabled) {
+  ({ auth } = await import("../lib/auth"));
+  ({ prisma: authPrisma } = await import("../lib/prisma"));
+}
 let deliveredEmails: Array<{ to: string[]; subject: string; html: string }> =
   [];
 let adminId = "";
