@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "api": "tsx src/api/server.ts",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "connectors:verify": "tsx scripts/verify-live-connectors.ts",
