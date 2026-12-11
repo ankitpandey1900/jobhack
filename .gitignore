@@ -16,3 +16,6 @@ india-board-candidates.json
 deploy-secrets.local.txt
 *.local.txt
 .next-test
+
+# brag video output
+brag-output*/
