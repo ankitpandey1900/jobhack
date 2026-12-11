@@ -809,3 +809,33 @@ label.check input[type="checkbox"] {
     display: flex;
   }
 }
+
+/* ---------- jobs: list and detail side by side ---------- */
+.split {
+  display: grid;
+  grid-template-columns: minmax(22rem, 2fr) minmax(0, 3fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.split .detail {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+}
+
+.job.compact .job-detail,
+.job.compact .job-actions {
+  display: none;
+}
+
+.card-selected {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.job-description {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

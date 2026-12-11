@@ -110,7 +110,13 @@ const parts: {
   },
 ];
 
-function MatchBreakdown({ job }: { job: Job }) {
+function MatchBreakdown({
+  job,
+  defaultOpen = false,
+}: {
+  job: Job;
+  defaultOpen?: boolean;
+}) {
   const b = job.breakdown;
   const w = job.weights;
   if (!b || !w) return null;
@@ -118,7 +124,7 @@ function MatchBreakdown({ job }: { job: Job }) {
   return (
     <VStack gap={2} className="job-detail">
       <Collapsible
-        defaultIsOpen={false}
+        defaultIsOpen={defaultOpen}
         trigger={<Text type="label">Why {job.matchScore}% match</Text>}
       >
         <VStack gap={3}>
@@ -152,6 +158,137 @@ function MatchBreakdown({ job }: { job: Job }) {
   );
 }
 
+function JobDetail({
+  job,
+  text,
+  saved,
+  canTailor,
+  onSave,
+  onTrack,
+  onTailor,
+}: {
+  job: Job;
+  text?: string;
+  saved: boolean;
+  canTailor: boolean;
+  onSave: () => void;
+  onTrack: () => void;
+  onTailor: () => void;
+}) {
+  const exp = experience(job);
+  return (
+    <Card padding={5}>
+      <VStack gap={4}>
+        <HStack hAlign="between" vAlign="start" gap={3}>
+          <VStack gap={1}>
+            <Text type="supporting" color="secondary">
+              {job.company.name}
+            </Text>
+            <Heading level={2}>{job.title}</Heading>
+            <Text type="supporting" color="secondary">
+              {[
+                job.locations.slice(0, 4).join(" · ") || "Location not listed",
+                job.workMode,
+                exp,
+                posted(job),
+              ]
+                .filter(Boolean)
+                .join("  ·  ")}
+            </Text>
+          </VStack>
+          {job.matchScore != null && (
+            <VStack className="score" gap={0}>
+              <Heading level={2}>{job.matchScore}%</Heading>
+              <Text type="supporting" color="secondary">
+                match
+              </Text>
+            </VStack>
+          )}
+        </HStack>
+        <HStack gap={2} wrap="wrap" vAlign="center">
+          <a className="apply" href={job.url} target="_blank" rel="noreferrer">
+            Apply on company site
+          </a>
+          <Button
+            label={saved ? "Saved" : "Save"}
+            variant="secondary"
+            onClick={onSave}
+          />
+          <Button label="Add to tracker" variant="ghost" onClick={onTrack} />
+          <Button
+            label="Tailor resume"
+            variant="ghost"
+            isDisabled={!canTailor}
+            onClick={onTailor}
+          />
+        </HStack>
+        {(job.matchingSkills?.length ?? 0) > 0 && (
+          <HStack gap={2} wrap="wrap">
+            {job.matchingSkills!.map((s) => (
+              <HStack className="skill" key={s}>
+                <Text type="supporting">{s}</Text>
+              </HStack>
+            ))}
+            {(job.missingSkills ?? []).map((s) => (
+              <HStack className="skill missing" key={s}>
+                <Text type="supporting">Missing · {s}</Text>
+              </HStack>
+            ))}
+          </HStack>
+        )}
+        <MatchBreakdown job={job} defaultOpen />
+        <VStack gap={2}>
+          <Heading level={4}>About this role</Heading>
+          {text === undefined ? (
+            <VStack gap={2} aria-hidden="true">
+              <Skeleton width="100%" height={14} />
+              <Skeleton width="90%" height={14} />
+              <Skeleton width="95%" height={14} />
+            </VStack>
+          ) : text ? (
+            <Text className="job-description">{text}</Text>
+          ) : (
+            <Text color="secondary">
+              The company did not publish a description. Open the posting for
+              details.
+            </Text>
+          )}
+        </VStack>
+      </VStack>
+    </Card>
+  );
+}
+
+// Wide screens get the list and the open job side by side.
+function useWide() {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 72rem)");
+    const update = () => setWide(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return wide;
+}
+
+// Descriptions come from company boards as HTML; show them as plain paragraphs.
+function plainText(raw: string) {
+  // Boards often store the markup escaped, so decode first, then strip tags.
+  return raw
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/<(br|\/p|\/li|\/h[1-6]|\/div)\s*\/?>/gi, "\n")
+    .replace(/<li[^>]*>/gi, "• ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export default function JobsPage() {
   const session = useSession();
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -174,6 +311,9 @@ export default function JobsPage() {
   });
   const [applied, setApplied] = useState(f);
   const [sheet, setSheet] = useState(false);
+  const wide = useWide();
+  const [selectedId, setSelectedId] = useState("");
+  const [description, setDescription] = useState<Record<string, string>>({});
 
   // Wait a moment after typing so each keystroke does not hit the server.
   useEffect(() => {
@@ -228,6 +368,25 @@ export default function JobsPage() {
       .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    if (wide && jobs.length && !jobs.some((j) => j.id === selectedId))
+      setSelectedId(jobs[0].id);
+  }, [wide, jobs, selectedId]);
+
+  useEffect(() => {
+    if (!wide || !selectedId || description[selectedId] !== undefined) return;
+    fetch(`${api}/api/jobs/${selectedId}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) =>
+        setDescription((prev) => ({
+          ...prev,
+          [selectedId]: plainText(d?.description ?? ""),
+        })),
+      )
+      .catch(() => {});
+  }, [wide, selectedId, description]);
+
+  const selected = jobs.find((j) => j.id === selectedId);
   const filtering = Boolean(
     f.q || f.location || f.india || f.workMode || f.minScore,
   );
@@ -519,93 +678,127 @@ export default function JobsPage() {
         </VStack>
       )}
 
-      <VStack gap={3}>
-        {(loading ? [] : jobs).map((job) => {
-          const exp = experience(job);
-          return (
-            <Card key={job.id}>
-              <article className="job">
-                <HStack hAlign="between" vAlign="start" gap={3}>
-                  <VStack gap={1} className="job-main">
-                    <Text type="supporting" color="secondary">
-                      {job.company.name}
-                    </Text>
-                    <Heading level={4} className="job-title">
-                      <a href={job.url} target="_blank" rel="noreferrer">
-                        {job.title}
-                      </a>
-                    </Heading>
-                    <Text type="supporting" color="secondary">
-                      {[
-                        job.locations.slice(0, 3).join(" · ") ||
-                          "Location not listed",
-                        job.workMode,
-                        exp,
-                        posted(job),
-                      ]
-                        .filter(Boolean)
-                        .join("  ·  ")}
-                    </Text>
-                  </VStack>
-                  {job.matchScore != null && (
-                    <VStack className="score" gap={0}>
-                      <Heading level={3}>{job.matchScore}%</Heading>
+      <section className={wide ? "split" : undefined}>
+        <VStack gap={3}>
+          {(loading ? [] : jobs).map((job) => {
+            const exp = experience(job);
+            return (
+              <Card
+                key={job.id}
+                className={
+                  wide && job.id === selectedId ? "card-selected" : undefined
+                }
+              >
+                <article className={wide ? "job compact" : "job"}>
+                  <HStack hAlign="between" vAlign="start" gap={3}>
+                    <VStack gap={1} className="job-main">
                       <Text type="supporting" color="secondary">
-                        match
+                        {job.company.name}
+                      </Text>
+                      <Heading level={4} className="job-title">
+                        <a
+                          href={job.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={(e) => {
+                            if (!wide) return;
+                            e.preventDefault();
+                            setSelectedId(job.id);
+                          }}
+                        >
+                          {job.title}
+                        </a>
+                      </Heading>
+                      <Text type="supporting" color="secondary">
+                        {[
+                          job.locations.slice(0, 3).join(" · ") ||
+                            "Location not listed",
+                          job.workMode,
+                          exp,
+                          posted(job),
+                        ]
+                          .filter(Boolean)
+                          .join("  ·  ")}
                       </Text>
                     </VStack>
-                  )}
-                </HStack>
-                {(job.matchingSkills?.length ?? 0) > 0 && (
-                  <HStack gap={2} wrap="wrap">
-                    {job.matchingSkills!.slice(0, 6).map((s) => (
-                      <HStack className="skill" key={s}>
-                        <Text type="supporting">{s}</Text>
-                      </HStack>
-                    ))}
-                    {(job.missingSkills ?? []).slice(0, 2).map((s) => (
-                      <HStack className="skill missing" key={s}>
-                        <Text type="supporting">Missing · {s}</Text>
-                      </HStack>
-                    ))}
+                    {job.matchScore != null && (
+                      <VStack className="score" gap={0}>
+                        <Heading level={3}>{job.matchScore}%</Heading>
+                        <Text type="supporting" color="secondary">
+                          match
+                        </Text>
+                      </VStack>
+                    )}
                   </HStack>
-                )}
-                <MatchBreakdown job={job} />
-                <HStack gap={2} wrap="wrap" vAlign="center">
-                  <a
-                    className="apply"
-                    href={job.url}
-                    target="_blank"
-                    rel="noreferrer"
+                  {(job.matchingSkills?.length ?? 0) > 0 && (
+                    <HStack gap={2} wrap="wrap">
+                      {job.matchingSkills!.slice(0, 6).map((s) => (
+                        <HStack className="skill" key={s}>
+                          <Text type="supporting">{s}</Text>
+                        </HStack>
+                      ))}
+                      {(job.missingSkills ?? []).slice(0, 2).map((s) => (
+                        <HStack className="skill missing" key={s}>
+                          <Text type="supporting">Missing · {s}</Text>
+                        </HStack>
+                      ))}
+                    </HStack>
+                  )}
+                  <MatchBreakdown job={job} />
+                  <HStack
+                    gap={2}
+                    wrap="wrap"
+                    vAlign="center"
+                    className="job-actions"
                   >
-                    Apply
-                  </a>
-                  <Button
-                    label={saved.includes(job.id) ? "Saved" : "Save"}
-                    variant="secondary"
-                    onClick={() => void save(job)}
-                  />
-                  <MoreMenu
-                    label="More actions"
-                    alignment="end"
-                    items={[
-                      {
-                        label: "Add to tracker",
-                        onClick: () => void track(job),
-                      },
-                      {
-                        label: "Tailor resume",
-                        isDisabled: !selectedResume,
-                        onClick: () => void prepare(job),
-                      },
-                    ]}
-                  />
-                </HStack>
-              </article>
-            </Card>
-          );
-        })}
-      </VStack>
+                    <a
+                      className="apply"
+                      href={job.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Apply
+                    </a>
+                    <Button
+                      label={saved.includes(job.id) ? "Saved" : "Save"}
+                      variant="secondary"
+                      onClick={() => void save(job)}
+                    />
+                    <MoreMenu
+                      label="More actions"
+                      alignment="end"
+                      items={[
+                        {
+                          label: "Add to tracker",
+                          onClick: () => void track(job),
+                        },
+                        {
+                          label: "Tailor resume",
+                          isDisabled: !selectedResume,
+                          onClick: () => void prepare(job),
+                        },
+                      ]}
+                    />
+                  </HStack>
+                </article>
+              </Card>
+            );
+          })}
+        </VStack>
+        {wide && selected && (
+          <aside className="detail" aria-label="Selected job">
+            <JobDetail
+              job={selected}
+              text={description[selected.id]}
+              saved={saved.includes(selected.id)}
+              canTailor={Boolean(selectedResume)}
+              onSave={() => void save(selected)}
+              onTrack={() => void track(selected)}
+              onTailor={() => void prepare(selected)}
+            />
+          </aside>
+        )}
+      </section>
 
       {!loading && !failed && !jobs.length && (
         <Card>
