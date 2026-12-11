@@ -99,14 +99,11 @@ export default function CompaniesAdminPage() {
   );
   const live = companies.filter((c) => c.active);
   const topBoards = [...companies]
-    .filter((c) => (c.verifiedJobCount ?? 0) > 0)
-    .sort((a, b) => b.verifiedJobCount - a.verifiedJobCount)
+    .filter((c) => (c.openJobs ?? 0) > 0)
+    .sort((a, b) => b.openJobs - a.openJobs)
     .slice(0, 8);
-  const maxJobs = Math.max(1, ...topBoards.map((c) => c.verifiedJobCount));
-  const totalJobs = companies.reduce(
-    (n, c) => n + (c.verifiedJobCount ?? 0),
-    0,
-  );
+  const maxJobs = Math.max(1, ...topBoards.map((c) => c.openJobs));
+  const totalJobs = companies.reduce((n, c) => n + (c.openJobs ?? 0), 0);
 
   async function patch(
     path: string,
@@ -235,7 +232,7 @@ export default function CompaniesAdminPage() {
           ["Companies", companies.length, "In the registry"],
           ["Verified", counts.Verified ?? 0, "Board tested and confirmed"],
           ["Live discovery", live.length, "Synced every hour"],
-          ["Open roles", totalJobs, "Found at verification"],
+          ["Open roles", totalJobs, "Open now, after the tech filter"],
         ].map(([label, value, detail]) => (
           <Card key={label as string}>
             <VStack gap={2}>
@@ -293,12 +290,12 @@ export default function CompaniesAdminPage() {
                     <span
                       className="bar-fill"
                       style={{
-                        width: `${(c.verifiedJobCount / maxJobs) * 100}%`,
+                        width: `${(c.openJobs / maxJobs) * 100}%`,
                       }}
                     />
                   </span>
                   <Text type="supporting" color="secondary" className="bar-num">
-                    {c.verifiedJobCount}
+                    {c.openJobs}
                   </Text>
                 </HStack>
               ))
@@ -489,7 +486,7 @@ export default function CompaniesAdminPage() {
             width: pixel(80),
             align: "end",
             renderCell: (c: any) => (
-              <Text type="supporting">{c.verifiedJobCount ?? "—"}</Text>
+              <Text type="supporting">{c.openJobs ?? "—"}</Text>
             ),
           },
           {
@@ -768,7 +765,7 @@ function CompanyDrawer({
         />
         <Text type="supporting" color="secondary">
           Last verified {fmt(c.verifiedAt)}
-          {c.verifiedJobCount != null ? ` · ${c.verifiedJobCount} roles` : ""}
+          {c.openJobs != null ? ` · ${c.openJobs} roles` : ""}
         </Text>
       </VStack>
     </aside>

@@ -17,11 +17,26 @@ import {
 export function registerCompanyRoutes() {
   app.get("/api/companies", async (req: any) => {
     const review = req.query.review === "true";
-    return db.company.findMany({
-      where: review ? { classificationVerified: false } : {},
-      include: { source: true },
-      orderBy: [{ priority: "desc" }, { name: "asc" }],
-    });
+    const [companies, open] = await Promise.all([
+      db.company.findMany({
+        where: review ? { classificationVerified: false } : {},
+        include: { source: true },
+        orderBy: [{ priority: "desc" }, { name: "asc" }],
+      }),
+      db.job.groupBy({
+        by: ["companyId"],
+        where: { isOpen: true },
+        _count: { _all: true },
+      }),
+    ]);
+    // Live count; verifiedJobCount is only the number seen when the board was first verified.
+    const openByCompany = new Map(
+      open.map((r) => [r.companyId, r._count._all]),
+    );
+    return companies.map((c) => ({
+      ...c,
+      openJobs: openByCompany.get(c.id) ?? 0,
+    }));
   });
   app.get("/api/connectors/health", async (_req, reply) => {
     if (!requireAdmin(reply)) return;
