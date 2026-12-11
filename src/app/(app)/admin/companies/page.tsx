@@ -13,7 +13,12 @@ import { TextArea } from "@astryxdesign/core/TextArea";
 import { Selector } from "@astryxdesign/core/Selector";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
-import { Table, pixel, proportional } from "@astryxdesign/core/Table";
+import {
+  Table,
+  pixel,
+  proportional,
+  useTableSortable,
+} from "@astryxdesign/core/Table";
 import { api } from "../../../../lib/api-base";
 import { useSession } from "../../session";
 
@@ -52,6 +57,9 @@ export default function CompaniesAdminPage() {
     status: "",
     priority: "",
   });
+  const [sort, setSort] = useState<
+    { sortKey: string; direction: "ascending" | "descending" }[]
+  >([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkStatus, setBulkStatus] = useState("");
   const [bulkPriority, setBulkPriority] = useState("");
@@ -75,7 +83,7 @@ export default function CompaniesAdminPage() {
   );
   const rows = useMemo(() => {
     const term = filters.search.trim().toLowerCase();
-    return companies.filter(
+    const matching = companies.filter(
       (c) =>
         (!term ||
           `${c.name} ${c.category} ${c.atsProvider ?? ""}`
@@ -85,7 +93,16 @@ export default function CompaniesAdminPage() {
         (!filters.status || status(c) === filters.status) &&
         (!filters.priority || c.priorityLevel === filters.priority),
     );
-  }, [companies, filters]);
+    const by = sort[0];
+    if (!by) return matching;
+    const sign = by.direction === "ascending" ? 1 : -1;
+    return [...matching].sort((a, b) =>
+      by.sortKey === "roles"
+        ? sign * (a.openJobs - b.openJobs)
+        : sign * a.name.localeCompare(b.name),
+    );
+  }, [companies, filters, sort]);
+  const sortPlugin = useTableSortable({ sort, onSortChange: setSort });
 
   const counts = useMemo(
     () =>
@@ -398,6 +415,7 @@ export default function CompaniesAdminPage() {
         idKey="id"
         density="compact"
         hasHover
+        plugins={{ sort: sortPlugin }}
         emptyState={
           <Text color="secondary">No companies match these filters.</Text>
         }
@@ -437,6 +455,7 @@ export default function CompaniesAdminPage() {
           {
             key: "name",
             header: "Company",
+            sortable: true,
             width: proportional(2, { minWidth: 200 }),
             renderCell: (c: any) => (
               <VStack gap={0}>
@@ -483,6 +502,7 @@ export default function CompaniesAdminPage() {
           {
             key: "roles",
             header: "Roles",
+            sortable: true,
             width: pixel(80),
             align: "end",
             renderCell: (c: any) => (
