@@ -27,7 +27,15 @@ import { CompanyLogo } from "../../../../components/CompanyLogo";
 
 const STATUSES = ["Verified", "Pending", "Unverified", "Failed", "Disabled"];
 const PRIORITIES = ["High", "Medium", "Low"];
-const PROVIDERS = ["greenhouse", "lever", "ashby", "smartrecruiters", "jooble"];
+const PROVIDERS = [
+  "greenhouse",
+  "lever",
+  "ashby",
+  "smartrecruiters",
+  "jooble",
+  "workday",
+  "amazon",
+];
 const dot = {
   Verified: "success",
   Pending: "warning",

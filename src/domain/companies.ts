@@ -1,7 +1,7 @@
 import { companyNameKey, targetCompanies } from "./companyDirectory";
 
 export type ConnectorProvider =
-  "greenhouse" | "lever" | "ashby" | "smartrecruiters" | "jooble";
+  "greenhouse" | "lever" | "ashby" | "smartrecruiters" | "jooble" | "workday" | "amazon";
 export type CompanyVerificationStatus =
   "Unverified" | "Pending" | "Verified" | "Failed" | "Disabled";
 export type CompanySeed = {

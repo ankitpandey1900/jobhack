@@ -201,9 +201,9 @@ export function registerCompanySyncRoutes() {
               companyId: company.id,
               source: provider,
               sourceId: { notIn: deduped.map((j) => j.sourceId) },
-              // Jooble returns only the newest listings, so a job missing from it may still be live.
+              // Jooble and Amazon return only the newest listings, so a job missing from them may still be live.
               // Close those only once they are a month old.
-              ...(provider === "jooble"
+              ...(provider === "jooble" || provider === "amazon"
                 ? {
                     OR: [
                       { postedAt: { lt: monthAgo } },

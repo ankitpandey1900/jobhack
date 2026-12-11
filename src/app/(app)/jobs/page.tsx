@@ -24,6 +24,7 @@ import { api } from "../../../lib/api-base";
 import { useSession } from "../session";
 import { CompanyLogo } from "../../../components/CompanyLogo";
 import { visitCutoff } from "../../../lib/visitCutoff";
+import { outsideSearchLinks } from "../../../domain/outsideSearch";
 
 const cities = [
   "Bangalore",
@@ -589,6 +590,7 @@ export default function JobsPage() {
   });
   const [since, setSince] = useState<number | null>(null);
   const wide = useWide();
+  const outside = outsideSearchLinks(f.q, f.location);
   const [selectedId, setSelectedId] = useState("");
   const [description, setDescription] = useState<Record<string, string>>({});
 
@@ -946,6 +948,18 @@ export default function JobsPage() {
               onClick={() => void saveSearch()}
             />
           )}
+          <Button
+            label="Search on LinkedIn"
+            variant="ghost"
+            href={outside.linkedin}
+            target="_blank"
+          />
+          <Button
+            label="Search on Naukri"
+            variant="ghost"
+            href={outside.naukri}
+            target="_blank"
+          />
           {filtering && (
             <Button label="Clear filters" variant="ghost" onClick={clear} />
           )}

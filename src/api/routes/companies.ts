@@ -96,7 +96,15 @@ export function registerCompanyRoutes() {
         priorityLevel: z.enum(["High", "Medium", "Low"]).default("Low"),
         priority: z.number().int().min(0).max(100).default(0),
         provider: z
-          .enum(["greenhouse", "lever", "ashby", "smartrecruiters", "jooble"])
+          .enum([
+            "greenhouse",
+            "lever",
+            "ashby",
+            "smartrecruiters",
+            "jooble",
+            "workday",
+            "amazon",
+          ])
           .optional(),
         atsProvider: z.string().max(100).optional(),
         boardId: z.string().max(160).optional(),
@@ -139,7 +147,15 @@ export function registerCompanyRoutes() {
         indiaLocations: z.array(z.string().max(100)).optional(),
         priority: z.number().int().optional(),
         provider: z
-          .enum(["greenhouse", "lever", "ashby", "smartrecruiters", "jooble"])
+          .enum([
+            "greenhouse",
+            "lever",
+            "ashby",
+            "smartrecruiters",
+            "jooble",
+            "workday",
+            "amazon",
+          ])
           .optional(),
         boardId: z.string().max(160).optional(),
         atsProvider: z.string().max(100).nullable().optional(),
@@ -257,6 +273,8 @@ export function registerCompanyRoutes() {
           "ashby",
           "smartrecruiters",
           "jooble",
+          "workday",
+          "amazon",
         ]),
         boardId: z.string().min(1).max(160),
         evidenceUrl: z.string().url(),
