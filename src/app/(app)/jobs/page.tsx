@@ -13,6 +13,8 @@ import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import { BottomSheet } from "@astryxdesign/core/BottomSheet";
 import { MoreMenu } from "@astryxdesign/core/MoreMenu";
 import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -48,6 +50,106 @@ function experience(job: Job) {
   return job.maxExperience == null
     ? `${job.minExperience}+ yrs`
     : `${job.minExperience ?? 0}–${job.maxExperience} yrs`;
+}
+
+const parts: {
+  key: string;
+  label: string;
+  say: (v: number, job: Job) => string;
+}[] = [
+  {
+    key: "skills",
+    label: "Skills",
+    say: (v, job) => {
+      const have = job.matchingSkills?.length ?? 0;
+      const need = have + (job.missingSkills?.length ?? 0);
+      return need
+        ? `You have ${have} of ${need} skills this job names`
+        : v
+          ? "The job names no specific skills, so this is a neutral score"
+          : "Add skills to your profile to score this";
+    },
+  },
+  {
+    key: "title",
+    label: "Role",
+    say: (v) =>
+      v
+        ? "Title matches one of your target roles"
+        : "Title is not one of your target roles",
+  },
+  {
+    key: "experience",
+    label: "Experience",
+    say: (v) =>
+      v === 100
+        ? "Fits your experience range"
+        : v
+          ? "The job does not state a range"
+          : "Outside your experience range",
+  },
+  {
+    key: "location",
+    label: "Location",
+    say: (v) =>
+      v === 100
+        ? "In one of your preferred cities"
+        : v
+          ? "No city preference set, or the job lists none"
+          : "Not in your preferred cities",
+  },
+  {
+    key: "workMode",
+    label: "Work mode",
+    say: (v) =>
+      v === 100
+        ? "Matches how you want to work"
+        : v
+          ? "The job does not say remote, hybrid or on-site"
+          : "Different work mode than you want",
+  },
+];
+
+function MatchBreakdown({ job }: { job: Job }) {
+  const b = job.breakdown;
+  const w = job.weights;
+  if (!b || !w) return null;
+  const total = Object.values(w).reduce((a, c) => a + c, 0) || 1;
+  return (
+    <VStack gap={2} className="job-detail">
+      <Collapsible
+        defaultIsOpen={false}
+        trigger={<Text type="label">Why {job.matchScore}% match</Text>}
+      >
+        <VStack gap={3}>
+          {parts.map(({ key, label, say }) => {
+            const value = Math.round(b[key] ?? 0);
+            const points = Math.round(((b[key] ?? 0) * (w[key] ?? 0)) / total);
+            const max = Math.round(((w[key] ?? 0) / total) * 100);
+            return (
+              <VStack key={key} gap={1}>
+                <HStack hAlign="between">
+                  <Text type="supporting">{label}</Text>
+                  <Text type="supporting" color="secondary">
+                    {points} of {max} points
+                  </Text>
+                </HStack>
+                <ProgressBar
+                  label={label}
+                  isLabelHidden
+                  variant={value >= 100 ? "accent" : "neutral"}
+                  value={value}
+                />
+                <Text type="supporting" color="secondary">
+                  {say(value, job)}
+                </Text>
+              </VStack>
+            );
+          })}
+        </VStack>
+      </Collapsible>
+    </VStack>
+  );
 }
 
 export default function JobsPage() {
@@ -468,6 +570,7 @@ export default function JobsPage() {
                     ))}
                   </HStack>
                 )}
+                <MatchBreakdown job={job} />
                 <HStack gap={2} wrap="wrap" vAlign="center">
                   <a
                     className="apply"

@@ -793,6 +793,7 @@ label.check input[type="checkbox"] {
 }
 
 .job .apply,
+.job .job-detail,
 .job button,
 .job [role="menu"] {
   position: relative;

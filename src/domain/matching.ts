@@ -25,7 +25,7 @@ export type MatchJob = {
     active: boolean;
   };
 };
-const defaults = {
+export const matchWeights = {
   skills: 0.4,
   title: 0.25,
   experience: 0.15,
@@ -107,7 +107,7 @@ export function extractRequiredSkills(title: string, description: string) {
   return skillVocabulary.filter((skill) => containsTerm(body, skill));
 }
 export function scoreJob(job: MatchJob, p: Preferences) {
-  const weights = { ...defaults, ...p.weights };
+  const weights = { ...matchWeights, ...p.weights };
   const available = p.skills.filter((s) => norm(s));
   const requiredSkills =
     job.skills ?? extractRequiredSkills(job.title, job.description);

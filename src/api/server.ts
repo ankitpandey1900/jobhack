@@ -21,7 +21,12 @@ import {
   retryOperation,
 } from "../connectors/types";
 import { eligibleCompany } from "../domain/companies";
-import { extractRequiredSkills, normLoc, scoreJob } from "../domain/matching";
+import {
+  extractRequiredSkills,
+  matchWeights,
+  normLoc,
+  scoreJob,
+} from "../domain/matching";
 import {
   applicationRequestSchema,
   applicationStatuses,
@@ -1049,6 +1054,8 @@ app.get("/api/jobs", async (req: any) => {
     matchScore: m?.score ?? null,
     matchingSkills: (m?.explanation as any)?.matchingSkills ?? [],
     missingSkills: (m?.explanation as any)?.missingSkills ?? [],
+    breakdown: m ? ((m.breakdown as any) ?? null) : null,
+    weights: m ? matchWeights : null,
   });
   return {
     jobs: filtered.slice(0, 100).map(dto),

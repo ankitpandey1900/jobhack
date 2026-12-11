@@ -14,4 +14,6 @@ export type Job = {
   matchScore?: number | null;
   matchingSkills?: string[];
   missingSkills?: string[];
+  breakdown?: Record<string, number> | null;
+  weights?: Record<string, number> | null;
 };
