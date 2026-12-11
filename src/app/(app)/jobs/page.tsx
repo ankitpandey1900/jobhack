@@ -182,6 +182,58 @@ function clearPendingApply(userId: string) {
   localStorage.removeItem(pendingKey(userId));
 }
 
+type Me = { name: string; email: string; phone: string; headline: string };
+
+// Details people re-type on every application form, each with a copy button.
+function ApplyPack({ job, me }: { job: Job; me: Me }) {
+  const [copied, setCopied] = useState("");
+  const skills = (job.matchingSkills ?? []).slice(0, 4).join(", ");
+  const note = [
+    `Hello ${job.company.name} team,`,
+    `I am applying for the ${job.title} role.${me.headline ? ` I am ${me.headline}.` : ""}${skills ? ` My experience with ${skills} fits what you are looking for.` : ""}`,
+    "I have attached my resume and would be glad to talk.",
+    `Thank you,\n${me.name}`,
+  ].join("\n\n");
+  const rows = [
+    ["Name", me.name],
+    ["Email", me.email],
+    ["Phone", me.phone],
+    ["Headline", me.headline],
+    ["Short cover note", note],
+  ].filter(([, v]) => v);
+  async function copy(label: string, value: string) {
+    await navigator.clipboard?.writeText(value).catch(() => {});
+    setCopied(label);
+  }
+  return (
+    <Collapsible trigger={<Text type="label">Apply pack</Text>}>
+      <VStack gap={2}>
+        {rows.map(([label, value]) => (
+          <HStack key={label} hAlign="between" vAlign="center" gap={3}>
+            <VStack gap={0} hAlign="start">
+              <Text type="supporting" color="secondary">
+                {label}
+              </Text>
+              <Text>
+                {label === "Short cover note" ? "Ready to paste" : value}
+              </Text>
+            </VStack>
+            <Button
+              label={copied === label ? "Copied" : "Copy"}
+              variant="ghost"
+              onClick={() => void copy(label, value)}
+            />
+          </HStack>
+        ))}
+        <Text type="supporting" color="secondary">
+          Fill the rest on the company form, then use Add to tracker or answer
+          the apply prompt when you return.
+        </Text>
+      </VStack>
+    </Collapsible>
+  );
+}
+
 function JobDetail({
   job,
   text,
@@ -191,6 +243,7 @@ function JobDetail({
   onTrack,
   onTailor,
   onApply,
+  me,
 }: {
   job: Job;
   text?: string;
@@ -200,6 +253,7 @@ function JobDetail({
   onTrack: () => void;
   onTailor: () => void;
   onApply: () => void;
+  me: Me;
 }) {
   const exp = experience(job);
   return (
@@ -275,6 +329,7 @@ function JobDetail({
             ))}
           </HStack>
         )}
+        <ApplyPack job={job} me={me} />
         <MatchBreakdown job={job} defaultOpen />
         <VStack gap={2}>
           <Heading level={4}>About this role</Heading>
@@ -501,6 +556,11 @@ export default function JobsPage() {
   const [sheet, setSheet] = useState(false);
   const [more, setMore] = useState(false);
   const [telegramOn, setTelegramOn] = useState(false);
+  const [profileInfo, setProfileInfo] = useState({
+    name: "",
+    phone: "",
+    headline: "",
+  });
   const [since, setSince] = useState<number | null>(null);
   const wide = useWide();
   const [selectedId, setSelectedId] = useState("");
@@ -642,6 +702,18 @@ export default function JobsPage() {
     fetch(`${api}/api/notifications`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setTelegramOn(Boolean(d?.telegramConnected && d?.enabled)))
+      .catch(() => {});
+  }, []);
+  useEffect(() => {
+    fetch(`${api}/api/profile`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) =>
+        setProfileInfo({
+          name: d?.profile?.name ?? "",
+          phone: d?.profile?.phone ?? "",
+          headline: d?.profile?.headline ?? "",
+        }),
+      )
       .catch(() => {});
   }, []);
   async function saveSearch() {
@@ -1011,6 +1083,7 @@ export default function JobsPage() {
               onTrack={() => void track(selected)}
               onTailor={() => void prepare(selected)}
               onApply={() => rememberApply(userId, selected)}
+              me={{ ...profileInfo, email: session?.email ?? "" }}
             />
           </aside>
         )}
