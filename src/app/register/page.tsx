@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { AuthBrand } from "../../components/Logo";
+import { PasswordInput } from "../../components/PasswordInput";
 import { Center } from "@astryxdesign/core/Center";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Card } from "@astryxdesign/core/Card";
@@ -129,9 +130,9 @@ export default function RegisterPage() {
                   onChange={setEmail}
                   isRequired
                 />
-                <TextInput
+                <PasswordInput
                   label="Password"
-                  type="password"
+
                   autoComplete="new-password"
                   value={password}
                   onChange={setPassword}

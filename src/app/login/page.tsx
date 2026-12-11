@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { AuthBrand } from "../../components/Logo";
+import { PasswordInput } from "../../components/PasswordInput";
 import { Center } from "@astryxdesign/core/Center";
 import { HStack } from "@astryxdesign/core/HStack";
 import { VStack } from "@astryxdesign/core/VStack";
@@ -87,9 +88,9 @@ export default function LoginPage() {
                   isRequired
                   hasAutoFocus
                 />
-                <TextInput
+                <PasswordInput
                   label="Password"
-                  type="password"
+
                   autoComplete="current-password"
                   value={password}
                   onChange={setPassword}

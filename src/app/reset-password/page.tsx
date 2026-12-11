@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { AuthBrand } from "../../components/Logo";
+import { PasswordInput } from "../../components/PasswordInput";
 import { Center } from "@astryxdesign/core/Center";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Card } from "@astryxdesign/core/Card";
@@ -66,9 +67,9 @@ export default function ResetPasswordPage() {
                 </Text>
                 {error && <Banner status="error" title={error} />}
                 {message && <Banner status="success" title={message} />}
-                <TextInput
+                <PasswordInput
                   label="New password"
-                  type="password"
+
                   autoComplete="new-password"
                   value={password}
                   onChange={setPassword}
