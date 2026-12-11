@@ -11,6 +11,7 @@ import {
   SegmentedControlItem,
 } from "@astryxdesign/core/SegmentedControl";
 import { api } from "../../../lib/api-base";
+import { CompanyLogo } from "../../../components/CompanyLogo";
 
 const STATUSES = [
   "Discovered",
@@ -187,9 +188,16 @@ export default function ApplicationsPage() {
                     }}
                   >
                     <VStack gap={1}>
-                      <Text type="supporting" color="secondary">
-                        {a.job.company.name}
-                      </Text>
+                      <HStack gap={2} vAlign="center">
+                        <CompanyLogo
+                          name={a.job.company.name}
+                          website={a.job.company.website}
+                          size={24}
+                        />
+                        <Text type="supporting" color="secondary">
+                          {a.job.company.name}
+                        </Text>
+                      </HStack>
                       <a
                         className="kcard-title"
                         href={`/applications/${a.id}`}

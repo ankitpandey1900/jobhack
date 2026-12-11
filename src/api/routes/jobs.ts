@@ -113,7 +113,7 @@ export function registerJobRoutes() {
       postedAt: true,
       url: true,
       source: true,
-      company: { select: { name: true, category: true } },
+      company: { select: { name: true, category: true, website: true } },
     } as const;
     type Row = { job: any; match: any };
     let rows: Row[] = [];
@@ -202,7 +202,7 @@ export function registerJobRoutes() {
         },
       },
       include: {
-        company: { select: { name: true, category: true } },
+        company: { select: { name: true, category: true, website: true } },
         skills: true,
         ...(userId ? { matches: { where: { userId } } } : {}),
       },

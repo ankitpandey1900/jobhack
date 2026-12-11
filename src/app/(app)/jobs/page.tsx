@@ -22,6 +22,7 @@ import {
 import type { Job } from "../../../types";
 import { api } from "../../../lib/api-base";
 import { useSession } from "../session";
+import { CompanyLogo } from "../../../components/CompanyLogo";
 
 const cities = [
   "Bangalore",
@@ -204,9 +205,16 @@ function JobDetail({
       <VStack gap={4}>
         <HStack hAlign="between" vAlign="start" gap={3}>
           <VStack gap={1}>
-            <Text type="supporting" color="secondary">
-              {job.company.name}
-            </Text>
+            <HStack gap={2} vAlign="center">
+              <CompanyLogo
+                name={job.company.name}
+                website={job.company.website}
+                size={24}
+              />
+              <Text type="supporting" color="secondary">
+                {job.company.name}
+              </Text>
+            </HStack>
             <Heading level={2}>{job.title}</Heading>
             <Text type="supporting" color="secondary">
               {[
@@ -747,9 +755,16 @@ export default function JobsPage() {
                 <article className={wide ? "job compact" : "job"}>
                   <HStack hAlign="between" vAlign="start" gap={3}>
                     <VStack gap={1} className="job-main">
-                      <Text type="supporting" color="secondary">
-                        {job.company.name}
-                      </Text>
+                      <HStack gap={2} vAlign="center">
+                        <CompanyLogo
+                          name={job.company.name}
+                          website={job.company.website}
+                          size={24}
+                        />
+                        <Text type="supporting" color="secondary">
+                          {job.company.name}
+                        </Text>
+                      </HStack>
                       <Heading level={4} className="job-title">
                         <a
                           href={job.url}

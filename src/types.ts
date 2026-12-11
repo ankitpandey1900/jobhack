@@ -1,7 +1,7 @@
 export type Job = {
   id: string;
   title: string;
-  company: { name: string; category: string };
+  company: { name: string; category: string; website?: string | null };
   locations: string[];
   minExperience?: number | null;
   maxExperience?: number | null;

@@ -21,6 +21,7 @@ import {
 } from "@astryxdesign/core/Table";
 import { api } from "../../../../lib/api-base";
 import { useSession } from "../../session";
+import { CompanyLogo } from "../../../../components/CompanyLogo";
 
 const STATUSES = ["Verified", "Pending", "Unverified", "Failed", "Disabled"];
 const PRIORITIES = ["High", "Medium", "Low"];
@@ -458,16 +459,19 @@ export default function CompaniesAdminPage() {
             sortable: true,
             width: proportional(2, { minWidth: 200 }),
             renderCell: (c: any) => (
-              <VStack gap={0} hAlign="start">
-                <Button
-                  label={c.name}
-                  variant="ghost"
-                  onClick={() => setOpenId(c.id)}
-                />
-                <Text type="supporting" color="secondary">
-                  {c.category}
-                </Text>
-              </VStack>
+              <HStack gap={2} vAlign="center">
+                <CompanyLogo name={c.name} website={c.website} size={32} />
+                <VStack gap={0} hAlign="start">
+                  <Button
+                    label={c.name}
+                    variant="ghost"
+                    onClick={() => setOpenId(c.id)}
+                  />
+                  <Text type="supporting" color="secondary">
+                    {c.category}
+                  </Text>
+                </VStack>
+              </HStack>
             ),
           },
           {
