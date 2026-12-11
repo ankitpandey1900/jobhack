@@ -62,6 +62,19 @@ describe("Jooble connector with synthetic payloads", () => {
     expect(fetchMock.mock.calls.length).toBe(calls);
   });
 
+  it("tries again right away after a failed fetch", async () => {
+    vi.stubEnv("JOOBLE_API_KEY", "key");
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("network down"))
+      .mockResolvedValue(page([]));
+    vi.stubGlobal("fetch", fetchMock);
+    const connector = new JoobleConnector();
+    await expect(connector.fetch(company("Genpact"))).rejects.toThrow();
+    await connector.fetch(company("Genpact"));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("says so when the key is missing", async () => {
     vi.stubEnv("JOOBLE_API_KEY", "");
     await expect(

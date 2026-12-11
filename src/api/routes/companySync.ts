@@ -195,11 +195,22 @@ export function registerCompanySyncRoutes() {
         ]);
         // An empty board is more likely an outage than every posting closing.
         if (invalidJobs === 0 && everyJob.length > 0) {
+          const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
           await db.job.updateMany({
             where: {
               companyId: company.id,
               source: provider,
               sourceId: { notIn: deduped.map((j) => j.sourceId) },
+              // Jooble returns only the newest listings, so a job missing from it may still be live.
+              // Close those only once they are a month old.
+              ...(provider === "jooble"
+                ? {
+                    OR: [
+                      { postedAt: { lt: monthAgo } },
+                      { postedAt: null, discoveredAt: { lt: monthAgo } },
+                    ],
+                  }
+                : {}),
             },
             data: { isOpen: false },
           });

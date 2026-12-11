@@ -5,6 +5,7 @@ import { basename, join, resolve } from "node:path";
 import {
   applicationRequestSchema,
   applicationStatuses,
+  keepFurtherStatus,
 } from "../../domain/applications";
 import { exportResumeDocx } from "../docxExport";
 import { matchesFileType } from "../security";
@@ -24,6 +25,9 @@ export function registerApplicationRoutes() {
     const current = await db.application.findUnique({
       where: { userId_jobId: { userId, jobId: data.jobId } },
     });
+    const status = current
+      ? keepFurtherStatus(current.status, data.status)
+      : data.status;
     const result = await db.application.upsert({
       where: { userId_jobId: { userId, jobId: data.jobId } },
       create: {
@@ -34,16 +38,21 @@ export function registerApplicationRoutes() {
       },
       update: {
         ...data,
+        status,
         appliedAt:
-          data.status === "Applied"
+          status === "Applied"
             ? (current?.appliedAt ?? new Date())
             : current?.appliedAt,
-        history: {
-          create: {
-            fromStatus: current?.status ?? null,
-            toStatus: data.status,
-          },
-        },
+        ...(status !== current?.status
+          ? {
+              history: {
+                create: {
+                  fromStatus: current?.status ?? null,
+                  toStatus: status,
+                },
+              },
+            }
+          : {}),
       },
     });
     return reply.code(current ? 200 : 201).send(result);

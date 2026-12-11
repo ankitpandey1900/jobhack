@@ -160,24 +160,25 @@ function MatchBreakdown({
 }
 
 type PendingApply = { id: string; title: string; company: string };
-const pendingKey = "jobhack.pendingApply";
-function rememberApply(job: Job) {
+// One key per person, so a shared browser never asks one person about another's click.
+const pendingKey = (userId: string) => `jobhack.pendingApply.${userId}`;
+function rememberApply(userId: string, job: Job) {
   const pending: PendingApply = {
     id: job.id,
     title: job.title,
     company: job.company.name,
   };
-  localStorage.setItem(pendingKey, JSON.stringify(pending));
+  localStorage.setItem(pendingKey(userId), JSON.stringify(pending));
 }
-function readPendingApply(): PendingApply | null {
+function readPendingApply(userId: string): PendingApply | null {
   try {
-    return JSON.parse(localStorage.getItem(pendingKey) ?? "null");
+    return JSON.parse(localStorage.getItem(pendingKey(userId)) ?? "null");
   } catch {
     return null;
   }
 }
-function clearPendingApply() {
-  localStorage.removeItem(pendingKey);
+function clearPendingApply(userId: string) {
+  localStorage.removeItem(pendingKey(userId));
 }
 
 function JobDetail({
@@ -406,6 +407,7 @@ function plainText(raw: string) {
 
 export default function JobsPage() {
   const session = useSession();
+  const userId = session?.id ?? "";
   const [jobs, setJobs] = useState<Job[]>([]);
   const [total, setTotal] = useState(0);
   const [capped, setCapped] = useState(false);
@@ -521,17 +523,19 @@ export default function JobsPage() {
 
   // Applying happens on the company's site, so ask when the person comes back to this tab.
   useEffect(() => {
+    if (!userId) return;
     const ask = () => {
-      if (document.visibilityState === "visible") setAsking(readPendingApply());
+      if (document.visibilityState === "visible")
+        setAsking(readPendingApply(userId));
     };
     ask();
     document.addEventListener("visibilitychange", ask);
     return () => document.removeEventListener("visibilitychange", ask);
-  }, []);
+  }, [userId]);
   async function answerApplied(yes: boolean) {
     const job = asking;
     setAsking(null);
-    clearPendingApply();
+    clearPendingApply(userId);
     if (!yes || !job) return;
     const r = await fetch(`${api}/api/applications`, {
       method: "POST",
@@ -826,7 +830,7 @@ export default function JobsPage() {
                       href={job.url}
                       target="_blank"
                       rel="noreferrer"
-                      onClick={() => rememberApply(job)}
+                      onClick={() => rememberApply(userId, job)}
                     >
                       Apply
                     </a>
@@ -866,7 +870,7 @@ export default function JobsPage() {
               onSave={() => void save(selected)}
               onTrack={() => void track(selected)}
               onTailor={() => void prepare(selected)}
-              onApply={() => rememberApply(selected)}
+              onApply={() => rememberApply(userId, selected)}
             />
           </aside>
         )}

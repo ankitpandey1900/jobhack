@@ -27,46 +27,51 @@ export class JoobleConnector implements JobConnector {
     if (Date.now() - (lastFetch.get(c.boardId) ?? 0) < minGapMs) return [];
     lastFetch.set(c.boardId, Date.now());
 
-    const names = c.boardId.split("|").map((n) => n.trim().toLowerCase());
-    const jobs: NormalizedJob[] = [];
-    for (let page = 1; page <= pages; page++) {
-      const res = await fetch(`https://in.jooble.org/api/${key}`, {
-        method: "POST",
-        signal,
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          keywords: c.boardId.split("|")[0],
-          location: "India",
-          companysearch: true,
-          page,
-        }),
-      });
-      if (!res.ok) {
-        lastFetch.delete(c.boardId);
-        throw new Error(`Source returned HTTP ${res.status}`);
-      }
-      const results: any[] = (await res.json()).jobs ?? [];
-      for (const j of results) {
-        const employer = String(j.company ?? "").toLowerCase();
-        if (!names.some((name) => employer.includes(name))) continue;
-        const description = String(j.snippet ?? "");
-        jobs.push({
-          sourceId: String(j.id),
-          title: String(j.title).trim(),
-          description,
-          ...parseExperienceRange(`${j.title} ${description}`),
-          url: String(j.link),
-          locations: j.location ? [String(j.location)] : [],
-          workMode: /remote/i.test(`${j.title} ${description}`)
-            ? "Remote"
-            : null,
-          employmentType: j.type || null,
-          postedAt: parseSourceDate(j.updated),
-          source: this.source,
+    try {
+      const names = c.boardId.split("|").map((n) => n.trim().toLowerCase());
+      const jobs: NormalizedJob[] = [];
+      for (let page = 1; page <= pages; page++) {
+        const res = await fetch(`https://in.jooble.org/api/${key}`, {
+          method: "POST",
+          signal,
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            keywords: c.boardId.split("|")[0],
+            location: "India",
+            companysearch: true,
+            page,
+          }),
         });
+        if (!res.ok) {
+          throw new Error(`Source returned HTTP ${res.status}`);
+        }
+        const results: any[] = (await res.json()).jobs ?? [];
+        for (const j of results) {
+          const employer = String(j.company ?? "").toLowerCase();
+          if (!names.some((name) => employer.includes(name))) continue;
+          const description = String(j.snippet ?? "");
+          jobs.push({
+            sourceId: String(j.id),
+            title: String(j.title).trim(),
+            description,
+            ...parseExperienceRange(`${j.title} ${description}`),
+            url: String(j.link),
+            locations: j.location ? [String(j.location)] : [],
+            workMode: /remote/i.test(`${j.title} ${description}`)
+              ? "Remote"
+              : null,
+            employmentType: j.type || null,
+            postedAt: parseSourceDate(j.updated),
+            source: this.source,
+          });
+        }
+        if (!results.length) break;
       }
-      if (!results.length) break;
+      return jobs;
+    } catch (e) {
+      // A failed fetch must not block the next try for 12 hours.
+      lastFetch.delete(c.boardId);
+      throw e;
     }
-    return jobs;
   }
 }
