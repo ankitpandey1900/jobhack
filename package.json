@@ -12,7 +12,7 @@
     "connectors:verify": "tsx scripts/verify-live-connectors.ts",
     "connectors:discover": "tsx scripts/discover-boards.ts",
     "connectors:discover-india": "tsx scripts/discover-india-boards.ts",
-    "format": "prettier --write src prisma/seed.ts README.md TASKS.md",
+    "format": "prettier --write src prisma/seed.ts README.md docs",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
