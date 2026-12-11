@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { isTechTitle } from "../domain/techRoles";
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import multipart from "@fastify/multipart";
@@ -706,7 +707,8 @@ app.post("/api/companies/:id/sync", async (req: any, reply) => {
           },
         ),
       );
-      const deduped = dedupeJobs(raw);
+      const everyJob = dedupeJobs(raw);
+      const deduped = everyJob.filter((job) => isTechTitle(job.title));
       const sourceIds = deduped.map((job) => job.sourceId);
       const existingJobs = sourceIds.length
         ? await db.job.findMany({
@@ -808,7 +810,7 @@ app.post("/api/companies/:id/sync", async (req: any, reply) => {
         db.jobSkill.createMany({ data: skillRows, skipDuplicates: true }),
       ]);
       // An empty board is more likely an outage than every posting closing.
-      if (invalidJobs === 0 && deduped.length > 0) {
+      if (invalidJobs === 0 && everyJob.length > 0) {
         await db.job.updateMany({
           where: {
             companyId: company.id,
