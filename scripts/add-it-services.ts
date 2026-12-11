@@ -5,24 +5,25 @@ import { PrismaClient } from "@prisma/client";
 // These employers also need JOOBLE_API_KEY, otherwise their sync only records an error.
 const activate = process.argv.includes("--activate");
 const haveJooble = Boolean(process.env.JOOBLE_API_KEY);
-// The first name is what we search for; every name counts as this employer in Jooble's results.
-const employers = [
-  "Cognizant",
-  "Tata Consultancy Services|TCS",
-  "Infosys",
-  "Wipro",
-  "HCLTech|HCL Technologies",
-  "Tech Mahindra",
-  "Capgemini",
-  "LTIMindtree|LTI Mindtree|Larsen & Toubro Infotech",
-  "Mphasis",
-  "Persistent Systems",
-  "Coforge",
-  "Hexaware",
-  "Genpact",
+// [shown name, board]. The board's first name is what Jooble is searched for (spelled as Jooble spells it);
+// every name counts as this employer in the results.
+const employers: [string, string][] = [
+  ["Cognizant", "Cognizant"],
+  ["Tata Consultancy Services", "TCS|Tata Consultancy Services"],
+  ["Infosys", "Infosys"],
+  ["Wipro", "Wipro"],
+  ["HCLTech", "HCLTech|HCL Technologies"],
+  ["Tech Mahindra", "Tech Mahindra"],
+  ["Capgemini", "Capgemini"],
+  ["LTIMindtree", "LTIMindtree|LTI Mindtree|Larsen & Toubro Infotech"],
+  ["Mphasis", "Mphasis"],
+  ["Persistent Systems", "Persistent Systems"],
+  ["Coforge", "Coforge Limited|Coforge"],
+  ["Hexaware", "Hexaware"],
+  ["Genpact", "Genpact"],
 ];
-const rows = employers.map((boardId) => ({
-  name: boardId.split("|")[0],
+const rows = employers.map(([name, boardId]) => ({
+  name,
   boardId,
   on: activate && haveJooble,
 }));

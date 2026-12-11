@@ -8,7 +8,7 @@ import {
 
 // Jooble lists India jobs for employers that publish no feed of their own (TCS, Cognizant, Infosys ...).
 // boardId is the employer name, with other spellings after a "|" ("HCLTech|HCL Technologies").
-// Needs a free India key in JOOBLE_API_KEY, requested at in.jooble.org/api/about.
+// Needs a free India key in JOOBLE_API_KEY, requested at in.jooble.org/api/about. India keys only work on the in.jooble.org host.
 // shortcut: the free key allows 100 requests a day, so each employer is fetched at most every 12 hours (kept in memory, so a restart refetches); move the timestamp to the database if restarts get frequent.
 const pages = 3;
 const minGapMs = 12 * 60 * 60 * 1000;
@@ -30,7 +30,7 @@ export class JoobleConnector implements JobConnector {
     const names = c.boardId.split("|").map((n) => n.trim().toLowerCase());
     const jobs: NormalizedJob[] = [];
     for (let page = 1; page <= pages; page++) {
-      const res = await fetch(`https://jooble.org/api/${key}`, {
+      const res = await fetch(`https://in.jooble.org/api/${key}`, {
         method: "POST",
         signal,
         headers: { "content-type": "application/json" },

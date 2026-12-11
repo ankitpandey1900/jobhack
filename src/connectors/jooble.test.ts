@@ -48,7 +48,7 @@ describe("Jooble connector with synthetic payloads", () => {
       locations: ["Chennai"],
     });
     expect(jobs[0].postedAt).toBeInstanceOf(Date);
-    expect(fetchMock.mock.calls[0][0]).toBe("https://jooble.org/api/key");
+    expect(fetchMock.mock.calls[0][0]).toBe("https://in.jooble.org/api/key");
   });
 
   it("does not call Jooble again within 12 hours", async () => {
