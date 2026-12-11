@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "JobHack",
     short_name: "JobHack",
-    description: "Product jobs in India, matched to your resume",
+    description: "Tech jobs in India, matched to your resume",
     start_url: "/jobs",
     scope: "/",
     display: "standalone",

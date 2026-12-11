@@ -184,7 +184,7 @@ export default function CompaniesAdminPage() {
         <VStack gap={1}>
           <Heading level={1}>Companies</Heading>
           <Text type="supporting" color="secondary">
-            Only verified product companies with an enabled board enter the job
+            Only verified companies with an enabled board enter the job
             feed.
           </Text>
         </VStack>

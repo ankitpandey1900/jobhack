@@ -23,6 +23,7 @@ import type { Job } from "../../../types";
 import { api } from "../../../lib/api-base";
 import { useSession } from "../session";
 import { CompanyLogo } from "../../../components/CompanyLogo";
+import { visitCutoff } from "../../../lib/visitCutoff";
 
 const cities = [
   "Bangalore",
@@ -304,18 +305,67 @@ type Filters = {
   workMode: string;
   minScore: string;
   sort: string;
+  kind: string;
+  maxExp: string;
 };
 
-// Shared by the desktop toolbar and the phone filter sheet.
-function FilterControls({
-  f,
-  setF,
-  tab,
-}: {
+type FilterProps = {
   f: Filters;
   setF: (f: Filters) => void;
   tab: "matched" | "all";
-}) {
+};
+
+// The filters most people use. Shared by the desktop toolbar and the phone filter sheet.
+function MainFilters({ f, setF, tab }: FilterProps) {
+  return (
+    <>
+      <Selector
+        label="Company type"
+        isLabelHidden
+        value={f.kind || "any"}
+        onChange={(value) =>
+          setF({ ...f, kind: !value || value === "any" ? "" : value })
+        }
+        options={[
+          { value: "any", label: "All companies" },
+          { value: "product", label: "Product companies" },
+          { value: "services", label: "IT services" },
+        ]}
+      />
+      <Selector
+        label="Experience"
+        isLabelHidden
+        value={f.maxExp || "any"}
+        onChange={(value) =>
+          setF({ ...f, maxExp: !value || value === "any" ? "" : value })
+        }
+        options={[
+          { value: "any", label: "Any experience" },
+          { value: "1", label: "Fresher (0–1 yr)" },
+          { value: "3", label: "Up to 3 years" },
+          { value: "5", label: "Up to 5 years" },
+        ]}
+      />
+      <Selector
+        label="Sort"
+        isLabelHidden
+        value={tab === "all" ? "newest" : f.sort}
+        onChange={(value) => setF({ ...f, sort: value ?? "match" })}
+        options={
+          tab === "matched"
+            ? [
+                { value: "match", label: "Best match first" },
+                { value: "newest", label: "Newest first" },
+              ]
+            : [{ value: "newest", label: "Newest first" }]
+        }
+      />
+    </>
+  );
+}
+
+// Less common filters, tucked behind "More filters" on desktop.
+function MoreFilters({ f, setF, tab }: FilterProps) {
   return (
     <>
       <TextInput
@@ -352,20 +402,6 @@ function FilterControls({
           ]}
         />
       )}
-      <Selector
-        label="Sort"
-        isLabelHidden
-        value={tab === "all" ? "newest" : f.sort}
-        onChange={(value) => setF({ ...f, sort: value ?? "match" })}
-        options={
-          tab === "matched"
-            ? [
-                { value: "match", label: "Best match first" },
-                { value: "newest", label: "Newest first" },
-              ]
-            : [{ value: "newest", label: "Newest first" }]
-        }
-      />
       <CheckboxInput
         label="India only"
         value={f.india}
@@ -426,9 +462,13 @@ export default function JobsPage() {
     workMode: "",
     minScore: "",
     sort: "match",
+    kind: "",
+    maxExp: "",
   });
   const [applied, setApplied] = useState(f);
   const [sheet, setSheet] = useState(false);
+  const [more, setMore] = useState(false);
+  const [since, setSince] = useState<number | null>(null);
   const wide = useWide();
   const [selectedId, setSelectedId] = useState("");
   const [description, setDescription] = useState<Record<string, string>>({});
@@ -450,6 +490,8 @@ export default function JobsPage() {
     if (applied.india) params.set("india", "true");
     if (applied.workMode) params.set("workMode", applied.workMode);
     if (applied.minScore) params.set("minScore", applied.minScore);
+    if (applied.kind) params.set("kind", applied.kind);
+    if (applied.maxExp) params.set("maxExp", applied.maxExp);
     params.set(
       "sort",
       tab === "all" && applied.sort === "match" ? "newest" : applied.sort,
@@ -506,11 +548,18 @@ export default function JobsPage() {
 
   const selected = jobs.find((j) => j.id === selectedId);
   const filtering = Boolean(
-    f.q || f.location || f.india || f.workMode || f.minScore,
+    f.q ||
+    f.location ||
+    f.india ||
+    f.workMode ||
+    f.minScore ||
+    f.kind ||
+    f.maxExp,
   );
-  const activeCount = [f.location, f.india, f.workMode, f.minScore].filter(
+  const moreCount = [f.location, f.india, f.workMode, f.minScore].filter(
     Boolean,
   ).length;
+  const activeCount = moreCount + [f.kind, f.maxExp].filter(Boolean).length;
   const clear = () =>
     setF({
       q: "",
@@ -519,7 +568,15 @@ export default function JobsPage() {
       workMode: "",
       minScore: "",
       sort: "match",
+      kind: "",
+      maxExp: "",
     });
+
+  useEffect(() => {
+    if (userId) setSince(visitCutoff(userId));
+  }, [userId]);
+  const isNew = (job: Job) =>
+    since !== null && !!job.discoveredAt && +new Date(job.discoveredAt) > since;
 
   // Applying happens on the company's site, so ask when the person comes back to this tab.
   useEffect(() => {
@@ -641,8 +698,18 @@ export default function JobsPage() {
           value={f.q}
           onChange={(value) => setF({ ...f, q: value })}
         />
-        <FilterControls f={f} setF={setF} tab={tab} />
+        <MainFilters f={f} setF={setF} tab={tab} />
+        <Button
+          label={moreCount ? `More filters · ${moreCount}` : "More filters"}
+          variant="ghost"
+          onClick={() => setMore(!more)}
+        />
       </section>
+      {more && (
+        <section className="toolbar filters-desktop" aria-label="More filters">
+          <MoreFilters f={f} setF={setF} tab={tab} />
+        </section>
+      )}
       <HStack gap={2} className="filters-mobile" vAlign="center">
         <VStack className="filters-search">
           <TextInput
@@ -670,7 +737,8 @@ export default function JobsPage() {
       >
         <VStack gap={3}>
           <Heading level={4}>Filters</Heading>
-          <FilterControls f={f} setF={setF} tab={tab} />
+          <MainFilters f={f} setF={setF} tab={tab} />
+          <MoreFilters f={f} setF={setF} tab={tab} />
           <HStack gap={2}>
             <Button
               label={
@@ -768,6 +836,11 @@ export default function JobsPage() {
                         <Text type="supporting" color="secondary">
                           {job.company.name}
                         </Text>
+                        {isNew(job) && (
+                          <Text type="supporting" className="new-tag">
+                            New
+                          </Text>
+                        )}
                       </HStack>
                       <Heading level={4} className="job-title">
                         <a

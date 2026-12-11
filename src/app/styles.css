@@ -363,6 +363,11 @@ label.check input[type="checkbox"] {
   font-variant-numeric: tabular-nums;
 }
 
+.new-tag {
+  color: var(--color-accent);
+  font-weight: 500;
+}
+
 .skill {
   padding: 0.25rem 0.5rem;
   border: 1px solid var(--color-border);

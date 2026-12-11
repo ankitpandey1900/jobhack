@@ -37,11 +37,12 @@ for (const r of rows) {
   const company = await db.company.upsert({
     where: { name: r.name },
     update: activate
-      ? { active: r.on, website: r.website }
-      : { website: r.website },
+      ? { active: r.on, website: r.website, businessModel: "Services" }
+      : { website: r.website, businessModel: "Services" },
     create: {
       name: r.name,
       category: "IT services & consulting",
+      businessModel: "Services",
       website: r.website,
       atsProvider: "jooble",
       verificationStatus: "Verified",

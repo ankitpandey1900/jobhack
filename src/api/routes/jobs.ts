@@ -55,6 +55,9 @@ export function registerJobRoutes() {
           .transform((v) => v === "true")
           .optional(),
         sort: z.enum(["match", "newest"]).optional(),
+        kind: z.enum(["product", "services"]).optional(),
+        // Jobs that ask for at most this many years. Jobs with no stated experience always stay.
+        maxExp: z.coerce.number().int().min(0).max(30).optional(),
       })
       .parse(req.query);
     const matchConfig = query.matched
@@ -86,7 +89,24 @@ export function registerJobRoutes() {
         verificationStatus: "Verified",
         source: { is: { active: true } },
         ...(query.company ? { name: query.company } : {}),
+        ...(query.kind === "services"
+          ? { businessModel: "Services" }
+          : query.kind === "product"
+            ? { businessModel: { startsWith: "Product" } }
+            : {}),
       },
+      ...(query.maxExp !== undefined
+        ? {
+            AND: [
+              {
+                OR: [
+                  { minExperience: null },
+                  { minExperience: { lte: query.maxExp } },
+                ],
+              },
+            ],
+          }
+        : {}),
       ...(query.q
         ? {
             OR: [

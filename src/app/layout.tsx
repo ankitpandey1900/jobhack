@@ -5,8 +5,8 @@ import { ThemeProvider } from "./ThemeProvider";
 import "../themes/jobhack.css";
 import type { ReactNode } from "react";
 export const metadata = {
-  title: "JobHack | India product jobs",
-  description: "Find and track product-company opportunities in India.",
+  title: "JobHack | Tech jobs in India",
+  description: "Find and track tech job openings in India.",
   appleWebApp: { capable: true, title: "JobHack", statusBarStyle: "default" },
   icons: {
     icon: [

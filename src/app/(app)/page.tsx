@@ -16,63 +16,6 @@ const get = (path: string) =>
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null);
 
-// Smooth area chart: a monotone cubic curve through the daily counts.
-function Curve({ data }: { data: { label: string; value: number }[] }) {
-  const max = Math.max(1, ...data.map((d) => d.value));
-  const step = 100 / (data.length - 1);
-  const pts = data.map(
-    (d, i) => [i * step, 30 - (d.value / max) * 26] as const,
-  );
-  // Monotone tangents keep the curve from dipping below zero between points.
-  const slope = pts.map((p, i) =>
-    i === 0 || i === pts.length - 1
-      ? 0
-      : (pts[i + 1][1] - pts[i - 1][1]) / (pts[i + 1][0] - pts[i - 1][0]),
-  );
-  let line = `M${pts[0][0]},${pts[0][1]}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [x0, y0] = pts[i];
-    const [x1, y1] = pts[i + 1];
-    const dx = (x1 - x0) / 3;
-    line += ` C${x0 + dx},${Math.min(30, y0 + slope[i] * dx)} ${x1 - dx},${Math.min(30, y1 - slope[i + 1] * dx)} ${x1},${y1}`;
-  }
-  return (
-    <VStack gap={1}>
-      <svg
-        viewBox="0 0 100 32"
-        preserveAspectRatio="none"
-        role="img"
-        aria-label="New jobs per day"
-        className="curve"
-      >
-        <path d={`${line} L100,30 L0,30 Z`} className="curve-area" />
-        <path d={line} className="curve-line" />
-        <line x1="0" y1="30" x2="100" y2="30" className="curve-base" />
-        {data.map((d, i) => (
-          <rect
-            key={i}
-            x={i * step - step / 2}
-            y="0"
-            width={step}
-            height="32"
-            fill="transparent"
-          >
-            <title>{`${d.label}: ${d.value} new`}</title>
-          </rect>
-        ))}
-      </svg>
-      <HStack hAlign="between">
-        <Text type="supporting" color="secondary">
-          14 days ago
-        </Text>
-        <Text type="supporting" color="secondary">
-          Today
-        </Text>
-      </HStack>
-    </VStack>
-  );
-}
-
 export default function OverviewPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [matchedTotal, setMatchedTotal] = useState(0);
@@ -222,18 +165,35 @@ export default function OverviewPage() {
               <Card>
                 <VStack gap={3}>
                   <VStack gap={0}>
-                    <Heading level={4}>New jobs, last 14 days</Heading>
+                    <Heading level={4}>New openings</Heading>
                     <Text type="supporting" color="secondary">
                       {stats.openJobs.toLocaleString("en-IN")} open roles at{" "}
                       {stats.companies} companies
                     </Text>
                   </VStack>
-                  <Curve
-                    data={stats.newPerDay.map((d: any) => ({
-                      label: d.day.slice(8),
-                      value: d.count,
-                    }))}
-                  />
+                  <HStack gap={6}>
+                    <VStack gap={0}>
+                      <Heading level={2}>
+                        {(stats.newPerDay.at(-1)?.count ?? 0).toLocaleString(
+                          "en-IN",
+                        )}
+                      </Heading>
+                      <Text type="supporting" color="secondary">
+                        Added today
+                      </Text>
+                    </VStack>
+                    <VStack gap={0}>
+                      <Heading level={2}>
+                        {stats.newPerDay
+                          .slice(-7)
+                          .reduce((n: number, d: any) => n + d.count, 0)
+                          .toLocaleString("en-IN")}
+                      </Heading>
+                      <Text type="supporting" color="secondary">
+                        Added in the last 7 days
+                      </Text>
+                    </VStack>
+                  </HStack>
                 </VStack>
               </Card>
               <Card>

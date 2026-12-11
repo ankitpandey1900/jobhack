@@ -56,7 +56,7 @@ export function AuthBrand() {
       <LogoMark size={56} />
       <Heading level={3}>JobHack</Heading>
       <Text type="supporting" color="secondary">
-        Product jobs in India, matched to your resume
+        Tech jobs in India, matched to your resume
       </Text>
     </VStack>
   );

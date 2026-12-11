@@ -86,7 +86,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         <aside className="sidebar">
           <Logo />
           <Text type="supporting" color="secondary">
-            India · Product companies
+            India · Tech jobs
           </Text>
           <nav className="nav" aria-label="Main">
             {nav.map(link)}
