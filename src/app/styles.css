@@ -436,14 +436,6 @@ label.check input[type="checkbox"] {
   width: 100%;
 }
 
-.auth-screen > .auth-theme {
-  position: absolute;
-  z-index: 2;
-  width: auto;
-  top: clamp(1rem, 3vw, 2rem);
-  right: clamp(1rem, 3vw, 2rem);
-}
-
 .auth-screen > div {
   position: relative;
   z-index: 1;
@@ -733,4 +725,16 @@ label.check input[type="checkbox"] {
   stroke: var(--color-border);
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
+}
+
+.logo-tile {
+  fill: light-dark(#ff4d26, #0b0b0f);
+}
+
+.logo-ring {
+  stroke: light-dark(transparent, #2a2d38);
+}
+
+.logo-glyph {
+  stroke: light-dark(#ffffff, #ff4d26);
 }

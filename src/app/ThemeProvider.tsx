@@ -15,12 +15,12 @@ import { jobhackTheme } from "../themes/jobhack";
 
 type Mode = "system" | "light" | "dark";
 const Ctx = createContext<{ mode: Mode; setMode: (mode: Mode) => void }>({
-  mode: "system",
+  mode: "light",
   setMode: () => {},
 });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [mode, setModeState] = useState<Mode>("system");
+  const [mode, setModeState] = useState<Mode>("light");
   useEffect(() => {
     const saved = localStorage.getItem("jh-theme");
     if (saved === "light" || saved === "dark" || saved === "system")

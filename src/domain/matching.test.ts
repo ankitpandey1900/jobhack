@@ -85,7 +85,11 @@ describe("source deduplication", () => {
 });
 
 describe("matching edge cases", () => {
-  const company = { isProductCompany: true, classificationVerified: true, active: true };
+  const company = {
+    isProductCompany: true,
+    classificationVerified: true,
+    active: true,
+  };
   const prefs = {
     roles: ["Data Engineer"],
     skills: ["SQL"],
@@ -94,7 +98,13 @@ describe("matching edge cases", () => {
   };
   it("treats Bengaluru as Bangalore and an unstated work mode as unknown", () => {
     const r = scoreJob(
-      { title: "Senior Data Engineer", description: "SQL", locations: ["Bengaluru, India"], workMode: null, company },
+      {
+        title: "Senior Data Engineer",
+        description: "SQL",
+        locations: ["Bengaluru, India"],
+        workMode: null,
+        company,
+      },
       prefs,
     );
     expect(r.hardFilterReasons).toEqual([]);
@@ -102,7 +112,13 @@ describe("matching edge cases", () => {
   });
   it("does not match every role when the title has no Latin letters", () => {
     const r = scoreJob(
-      { title: "デリバリー", description: "", locations: ["Bengaluru"], workMode: null, company },
+      {
+        title: "デリバリー",
+        description: "",
+        locations: ["Bengaluru"],
+        workMode: null,
+        company,
+      },
       prefs,
     );
     expect(r.hardFilterReasons).toContain("Role does not match preferences");

@@ -3,7 +3,7 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 
-// The mark: a briefcase with a terminal prompt, job plus hack. Same drawing as app/icon.svg.
+// The mark: a briefcase with a terminal prompt, job plus hack. Orange tile with a white glyph in light mode, black tile with an orange glyph in dark mode.
 export function LogoMark({ size = 40 }: { size?: number }) {
   return (
     <svg
@@ -13,7 +13,7 @@ export function LogoMark({ size = 40 }: { size?: number }) {
       role="img"
       aria-label="JobHack"
     >
-      <rect width="64" height="64" rx="16" fill="#0B0B0F" />
+      <rect className="logo-tile" width="64" height="64" rx="16" />
       <rect
         x=".75"
         y=".75"
@@ -21,12 +21,12 @@ export function LogoMark({ size = 40 }: { size?: number }) {
         height="62.5"
         rx="15.25"
         fill="none"
-        stroke="#2A2D38"
+        className="logo-ring"
         strokeWidth="1.5"
       />
       <g
         fill="none"
-        stroke="#FF4D26"
+        className="logo-glyph"
         strokeWidth="4"
         strokeLinecap="round"
         strokeLinejoin="round"

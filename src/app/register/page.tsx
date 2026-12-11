@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ThemeToggle } from "../ThemeProvider";
 import { AuthBrand } from "../../components/Logo";
 import { Center } from "@astryxdesign/core/Center";
 import { VStack } from "@astryxdesign/core/VStack";
@@ -102,9 +101,6 @@ export default function RegisterPage() {
 
   return (
     <main className="auth-screen">
-      <div className="auth-theme">
-        <ThemeToggle />
-      </div>
       <Center axis="both" padding={6}>
         <VStack gap={4} hAlign="center" maxWidth="25rem" width="100%">
           <AuthBrand />
