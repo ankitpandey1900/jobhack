@@ -33,7 +33,7 @@ export async function GET(
   if (!icon)
     return new Response(null, {
       status: 404,
-      headers: { "cache-control": "public, max-age=3600, s-maxage=86400" },
+      headers: { "cache-control": "public, max-age=60, s-maxage=300" },
     });
   return new Response(icon.body, {
     headers: {

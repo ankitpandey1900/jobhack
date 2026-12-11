@@ -34,7 +34,7 @@ export function CompanyLogo({
     <HStack ref={ref}>
       <Avatar
         name={name}
-        src={domain && near ? `/api/logo/${domain}` : undefined}
+        src={domain && near ? `/api/logo/${domain}?v=2` : undefined}
         shape="rounded"
         size={size}
         tooltip={false}
