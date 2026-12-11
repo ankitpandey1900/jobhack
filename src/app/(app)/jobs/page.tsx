@@ -259,6 +259,84 @@ function JobDetail({
   );
 }
 
+type Filters = {
+  q: string;
+  location: string;
+  india: boolean;
+  workMode: string;
+  minScore: string;
+  sort: string;
+};
+
+// Shared by the desktop toolbar and the phone filter sheet.
+function FilterControls({
+  f,
+  setF,
+  tab,
+}: {
+  f: Filters;
+  setF: (f: Filters) => void;
+  tab: "matched" | "all";
+}) {
+  return (
+    <>
+      <TextInput
+        label="City"
+        isLabelHidden
+        placeholder="City, for example Pune"
+        value={f.location}
+        onChange={(value) => setF({ ...f, location: value })}
+      />
+      <Selector
+        label="Work mode"
+        isLabelHidden
+        value={f.workMode || "any"}
+        onChange={(value) =>
+          setF({ ...f, workMode: !value || value === "any" ? "" : value })
+        }
+        options={[
+          { value: "any", label: "Any work mode" },
+          { value: "Remote", label: "Remote" },
+          { value: "Hybrid", label: "Hybrid" },
+          { value: "On-site", label: "On-site" },
+        ]}
+      />
+      {tab === "matched" && (
+        <Selector
+          label="Minimum match"
+          isLabelHidden
+          value={f.minScore || "70"}
+          onChange={(value) => setF({ ...f, minScore: value ?? "" })}
+          options={[
+            { value: "50", label: "50%+ match" },
+            { value: "70", label: "70%+ match" },
+            { value: "85", label: "85%+ match" },
+          ]}
+        />
+      )}
+      <Selector
+        label="Sort"
+        isLabelHidden
+        value={tab === "all" ? "newest" : f.sort}
+        onChange={(value) => setF({ ...f, sort: value ?? "match" })}
+        options={
+          tab === "matched"
+            ? [
+                { value: "match", label: "Best match first" },
+                { value: "newest", label: "Newest first" },
+              ]
+            : [{ value: "newest", label: "Newest first" }]
+        }
+      />
+      <CheckboxInput
+        label="India only"
+        value={f.india}
+        onChange={(checked) => setF({ ...f, india: checked })}
+      />
+    </>
+  );
+}
+
 // Wide screens get the list and the open job side by side.
 function useWide() {
   const [wide, setWide] = useState(false);
@@ -301,7 +379,7 @@ export default function JobsPage() {
   const [notice, setNotice] = useState("");
   const [selectedResume, setSelectedResume] = useState("");
   const [tab, setTab] = useState<"matched" | "all">("matched");
-  const [f, setF] = useState({
+  const [f, setF] = useState<Filters>({
     q: "",
     location: "",
     india: false,
@@ -470,59 +548,7 @@ export default function JobsPage() {
           value={f.q}
           onChange={(value) => setF({ ...f, q: value })}
         />
-        <TextInput
-          label="City"
-          isLabelHidden
-          placeholder="City, for example Pune"
-          value={f.location}
-          onChange={(value) => setF({ ...f, location: value })}
-        />
-        <Selector
-          label="Work mode"
-          isLabelHidden
-          value={f.workMode || "any"}
-          onChange={(value) =>
-            setF({ ...f, workMode: !value || value === "any" ? "" : value })
-          }
-          options={[
-            { value: "any", label: "Any work mode" },
-            { value: "Remote", label: "Remote" },
-            { value: "Hybrid", label: "Hybrid" },
-            { value: "On-site", label: "On-site" },
-          ]}
-        />
-        {tab === "matched" && (
-          <Selector
-            label="Minimum match"
-            isLabelHidden
-            value={f.minScore || "70"}
-            onChange={(value) => setF({ ...f, minScore: value ?? "" })}
-            options={[
-              { value: "50", label: "50%+ match" },
-              { value: "70", label: "70%+ match" },
-              { value: "85", label: "85%+ match" },
-            ]}
-          />
-        )}
-        <Selector
-          label="Sort"
-          isLabelHidden
-          value={tab === "all" ? "newest" : f.sort}
-          onChange={(value) => setF({ ...f, sort: value ?? "match" })}
-          options={
-            tab === "matched"
-              ? [
-                  { value: "match", label: "Best match first" },
-                  { value: "newest", label: "Newest first" },
-                ]
-              : [{ value: "newest", label: "Newest first" }]
-          }
-        />
-        <CheckboxInput
-          label="India only"
-          value={f.india}
-          onChange={(checked) => setF({ ...f, india: checked })}
-        />
+        <FilterControls f={f} setF={setF} tab={tab} />
       </section>
       <HStack gap={2} className="filters-mobile" vAlign="center">
         <VStack className="filters-search">
@@ -551,59 +577,7 @@ export default function JobsPage() {
       >
         <VStack gap={3}>
           <Heading level={4}>Filters</Heading>
-          <TextInput
-            label="City"
-            isLabelHidden
-            placeholder="City, for example Pune"
-            value={f.location}
-            onChange={(value) => setF({ ...f, location: value })}
-          />
-          <Selector
-            label="Work mode"
-            isLabelHidden
-            value={f.workMode || "any"}
-            onChange={(value) =>
-              setF({ ...f, workMode: !value || value === "any" ? "" : value })
-            }
-            options={[
-              { value: "any", label: "Any work mode" },
-              { value: "Remote", label: "Remote" },
-              { value: "Hybrid", label: "Hybrid" },
-              { value: "On-site", label: "On-site" },
-            ]}
-          />
-          {tab === "matched" && (
-            <Selector
-              label="Minimum match"
-              isLabelHidden
-              value={f.minScore || "70"}
-              onChange={(value) => setF({ ...f, minScore: value ?? "" })}
-              options={[
-                { value: "50", label: "50%+ match" },
-                { value: "70", label: "70%+ match" },
-                { value: "85", label: "85%+ match" },
-              ]}
-            />
-          )}
-          <Selector
-            label="Sort"
-            isLabelHidden
-            value={tab === "all" ? "newest" : f.sort}
-            onChange={(value) => setF({ ...f, sort: value ?? "match" })}
-            options={
-              tab === "matched"
-                ? [
-                    { value: "match", label: "Best match first" },
-                    { value: "newest", label: "Newest first" },
-                  ]
-                : [{ value: "newest", label: "Newest first" }]
-            }
-          />
-          <CheckboxInput
-            label="India only"
-            value={f.india}
-            onChange={(checked) => setF({ ...f, india: checked })}
-          />
+          <FilterControls f={f} setF={setF} tab={tab} />
           <HStack gap={2}>
             <Button
               label={
