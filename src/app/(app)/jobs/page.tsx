@@ -1108,10 +1108,14 @@ export default function JobsPage() {
                           isDisabled: !selectedResume,
                           onClick: () => void prepare(job),
                         },
-                        {
-                          label: "Apply pack",
-                          onClick: () => setPackJob(job),
-                        },
+                        ...(wide
+                          ? []
+                          : [
+                              {
+                                label: "Apply pack",
+                                onClick: () => setPackJob(job),
+                              },
+                            ]),
                       ]}
                     />
                   </HStack>
