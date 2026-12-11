@@ -411,6 +411,38 @@ function MoreFilters({ f, setF, tab }: FilterProps) {
   );
 }
 
+// The saved form of the filters a search alert can use, and a readable name for it.
+function searchToSave(f: Filters) {
+  const filters = {
+    ...(f.q.trim() ? { q: f.q.trim() } : {}),
+    ...(f.location.trim() ? { location: f.location.trim() } : {}),
+    ...(f.workMode ? { workMode: f.workMode } : {}),
+    ...(f.india ? { india: true } : {}),
+    ...(f.kind ? { kind: f.kind } : {}),
+    ...(f.maxExp ? { maxExp: Number(f.maxExp) } : {}),
+  };
+  const name = [
+    filters.q,
+    filters.location,
+    filters.kind === "services"
+      ? "IT services"
+      : filters.kind === "product"
+        ? "Product companies"
+        : "",
+    filters.maxExp === 1
+      ? "Fresher"
+      : filters.maxExp
+        ? `Up to ${filters.maxExp} yrs`
+        : "",
+    filters.workMode,
+    filters.india ? "India" : "",
+  ]
+    .filter(Boolean)
+    .join(" · ")
+    .slice(0, 80);
+  return { name, filters, canSave: Object.keys(filters).length > 0 };
+}
+
 // Wide screens get the list and the open job side by side.
 function useWide() {
   const [wide, setWide] = useState(false);
@@ -468,6 +500,7 @@ export default function JobsPage() {
   const [applied, setApplied] = useState(f);
   const [sheet, setSheet] = useState(false);
   const [more, setMore] = useState(false);
+  const [telegramOn, setTelegramOn] = useState(false);
   const [since, setSince] = useState<number | null>(null);
   const wide = useWide();
   const [selectedId, setSelectedId] = useState("");
@@ -603,6 +636,31 @@ export default function JobsPage() {
       r?.ok
         ? "Marked as applied. Find it in Applications."
         : "Could not mark this job as applied.",
+    );
+  }
+  useEffect(() => {
+    fetch(`${api}/api/notifications`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setTelegramOn(Boolean(d?.telegramConnected && d?.enabled)))
+      .catch(() => {});
+  }, []);
+  async function saveSearch() {
+    const { name, filters } = searchToSave(f);
+    const r = await fetch(`${api}/api/saved-searches`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name, filters }),
+    }).catch(() => null);
+    if (!r?.ok)
+      return setNotice(
+        r?.status === 409
+          ? ((await r.json()).error ?? "Could not save this search.")
+          : "Could not save this search.",
+      );
+    setNotice(
+      telegramOn
+        ? `Saved "${name}". We will message you on Telegram when new jobs match.`
+        : `Saved "${name}". Connect Telegram in Settings to get alerts.`,
     );
   }
   async function save(job: Job) {
@@ -764,9 +822,18 @@ export default function JobsPage() {
               ? "Jobs could not be loaded. Try again in a moment."
               : `${total.toLocaleString("en-IN")}${capped ? "+" : ""} ${total === 1 && !capped ? "job" : "jobs"}${total > jobs.length ? `, showing the top ${jobs.length}` : ""}`}
         </Text>
-        {filtering && (
-          <Button label="Clear filters" variant="ghost" onClick={clear} />
-        )}
+        <HStack gap={2}>
+          {searchToSave(f).canSave && (
+            <Button
+              label="Save this search"
+              variant="secondary"
+              onClick={() => void saveSearch()}
+            />
+          )}
+          {filtering && (
+            <Button label="Clear filters" variant="ghost" onClick={clear} />
+          )}
+        </HStack>
       </HStack>
 
       {notice && (

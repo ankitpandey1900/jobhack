@@ -9,6 +9,7 @@ import { registerApplicationRoutes } from "./routes/applications";
 import { registerStatsRoutes } from "./routes/stats";
 import { registerResumeRoutes } from "./routes/resumes";
 import { registerNotificationRoutes } from "./routes/notifications";
+import { registerSavedSearchRoutes } from "./routes/savedSearches";
 import { registerAdminRoutes } from "./routes/admin";
 
 export { app };
@@ -22,6 +23,7 @@ registerApplicationRoutes();
 registerStatsRoutes();
 registerResumeRoutes();
 registerNotificationRoutes();
+registerSavedSearchRoutes();
 registerAdminRoutes();
 
 if (process.env.NODE_ENV !== "test" && process.env.START_API !== "false") {

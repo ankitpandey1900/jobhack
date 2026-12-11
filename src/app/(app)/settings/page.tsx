@@ -14,6 +14,7 @@ const json = { "content-type": "application/json" };
 
 export default function SettingsPage() {
   const [notice, setNotice] = useState("");
+  const [searches, setSearches] = useState<{ id: string; name: string }[]>([]);
   const [telegramConnected, setTelegramConnected] = useState(false);
   const [prefs, setPrefs] = useState({
     enabled: false,
@@ -36,6 +37,19 @@ export default function SettingsPage() {
       })
       .catch(() => {});
   }, []);
+  useEffect(() => {
+    fetch(`${api}/api/saved-searches`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then(setSearches)
+      .catch(() => {});
+  }, []);
+  async function deleteSearch(id: string) {
+    const r = await fetch(`${api}/api/saved-searches/${id}`, {
+      method: "DELETE",
+    }).catch(() => null);
+    if (r?.ok) setSearches(searches.filter((s) => s.id !== id));
+    else setNotice("Could not delete this search.");
+  }
   async function savePrefs(e: React.FormEvent) {
     e.preventDefault();
     const r = await fetch(`${api}/api/notifications`, {
@@ -179,6 +193,26 @@ export default function SettingsPage() {
             type="submit"
           />
         </form>
+      </section>
+      <section className="company-panel">
+        <Heading level={3}>Saved searches</Heading>
+        {searches.length === 0 ? (
+          <Text type="supporting" color="secondary">
+            None yet. Set filters on the Jobs page and choose Save this search.
+            We message you on Telegram when new jobs match.
+          </Text>
+        ) : (
+          searches.map((s) => (
+            <HStack key={s.id} hAlign="between" vAlign="center" gap={2}>
+              <Text>{s.name}</Text>
+              <Button
+                label="Delete"
+                variant="ghost"
+                onClick={() => void deleteSearch(s.id)}
+              />
+            </HStack>
+          ))
+        )}
       </section>
       <section className="company-panel">
         <Heading level={3}>Account</Heading>

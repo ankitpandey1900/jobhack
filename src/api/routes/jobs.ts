@@ -1,42 +1,11 @@
 import { z } from "zod";
-import { Prisma } from "@prisma/client";
 import { matchWeights, normLoc } from "../../domain/matching";
 import { createResumeDraft } from "../../domain/resumeTailoring";
 import { app, currentUserId, db } from "../context";
+import { buildJobWhere, indiaPlace } from "../services/jobSearch";
 
 // Job search, detail, tailoring and saved jobs.
 export function registerJobRoutes() {
-  const cityGroups = [
-    ["bangalore", "bengaluru"],
-    ["gurgaon", "gurugram"],
-    ["mumbai", "bombay"],
-    ["chennai", "madras"],
-    ["kolkata", "calcutta"],
-    ["pune", "poona"],
-    ["delhi"],
-  ];
-  const indiaWords = [
-    "india",
-    ...cityGroups.flat(),
-    "hyderabad",
-    "noida",
-    "ahmedabad",
-    "kochi",
-    "jaipur",
-    "indore",
-    "chandigarh",
-    "coimbatore",
-    "thiruvananthapuram",
-  ];
-  // Matches the location filter in the database so it covers every job, not just the newest few hundred.
-  async function jobIdsInPlaces(patterns: string[]) {
-    const rows = await db.$queryRaw<{ id: string }[]>(
-      Prisma.sql`SELECT id FROM "Job" WHERE "isOpen" = true AND EXISTS (SELECT 1 FROM unnest(locations) AS place WHERE place ILIKE ANY(${patterns}))`,
-    );
-    return rows.map((row) => row.id);
-  }
-  const indiaPlace =
-    /india|bengaluru|bangalore|hyderabad|pune|mumbai|delhi|gurgaon|gurugram|noida|chennai|kolkata|ahmedabad|kochi|jaipur|indore|chandigarh|coimbatore|thiruvananthapuram/i;
   app.get("/api/jobs", async (req: any) => {
     const userId = currentUserId();
     const query = z
@@ -65,61 +34,7 @@ export function registerJobRoutes() {
       : null;
     const threshold =
       query.minScore ?? Number((matchConfig?.value as any)?.threshold ?? 70);
-    const idSets: string[][] = [];
-    if (query.india)
-      idSets.push(await jobIdsInPlaces(indiaWords.map((w) => `%${w}%`)));
-    if (query.location?.trim()) {
-      const key = normLoc(query.location);
-      const group = cityGroups.find((g) => g.includes(key)) ?? [key];
-      idSets.push(await jobIdsInPlaces(group.map((w) => `%${w}%`)));
-    }
-    const idFilter = idSets.length
-      ? idSets.reduce((a, b) => {
-          const keep = new Set(b);
-          return a.filter((id) => keep.has(id));
-        })
-      : null;
-    const eligibleJob = {
-      isOpen: true,
-      ...(idFilter ? { id: { in: idFilter } } : {}),
-      company: {
-        active: true,
-        isProductCompany: true,
-        classificationVerified: true,
-        verificationStatus: "Verified",
-        source: { is: { active: true } },
-        ...(query.company ? { name: query.company } : {}),
-        ...(query.kind === "services"
-          ? { businessModel: "Services" }
-          : query.kind === "product"
-            ? { businessModel: { startsWith: "Product" } }
-            : {}),
-      },
-      ...(query.maxExp !== undefined
-        ? {
-            AND: [
-              {
-                OR: [
-                  { minExperience: null },
-                  { minExperience: { lte: query.maxExp } },
-                ],
-              },
-            ],
-          }
-        : {}),
-      ...(query.q
-        ? {
-            OR: [
-              { title: { contains: query.q, mode: "insensitive" as const } },
-              {
-                company: {
-                  name: { contains: query.q, mode: "insensitive" as const },
-                },
-              },
-            ],
-          }
-        : {}),
-    };
+    const eligibleJob = await buildJobWhere(query);
     // Only the fields a job card needs: descriptions are large, and company admin fields stay private.
     const jobSelect = {
       id: true,
@@ -168,12 +83,7 @@ export function registerJobRoutes() {
       ({ job }) =>
         (!where ||
           job.locations.some((l: string) => normLoc(l).includes(where))) &&
-        (!query.india ||
-          job.locations.some((l: string) => indiaPlace.test(l))) &&
-        (!query.workMode ||
-          String(job.workMode ?? "")
-            .toLowerCase()
-            .includes(query.workMode.toLowerCase())),
+        (!query.india || job.locations.some((l: string) => indiaPlace.test(l))),
     );
     if (query.sort === "newest")
       filtered = [...filtered].sort(

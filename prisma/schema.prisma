@@ -28,6 +28,7 @@ model User {
   matches          JobMatch[]
   notificationLogs NotificationLog[]
   preferences      NotificationPreference?
+  savedSearches    SavedSearch[]
   sessions         Session[]
   accounts         Account[]
 }
@@ -299,6 +300,18 @@ model NotificationPreference {
   frequency      String   @default("daily")
   dailyDigest    Boolean  @default(true)
   updatedAt      DateTime @updatedAt
+}
+
+// A search a person wants Telegram alerts for. filters holds the same fields as the Jobs page filters.
+model SavedSearch {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  filters   Json
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 model NotificationLog {

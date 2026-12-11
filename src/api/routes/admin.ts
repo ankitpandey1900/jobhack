@@ -3,6 +3,7 @@ import { safeEqual } from "../security";
 import { app, db, requireAdmin, safeErrorMessage } from "../context";
 import { recalcMatches } from "../services/matchingService";
 import { notifyUserOfNewJobs } from "../services/notifyService";
+import { alertSavedSearches } from "../services/savedSearchAlerts";
 
 let schedulerRunning = false;
 
@@ -169,11 +170,23 @@ export function registerAdminRoutes() {
               ),
           );
         let notifications = { sent: 0 };
-        for (const user of users)
+        for (const user of users) {
           notifications.sent += await notifyUserOfNewJobs(
             user.id,
             newlyInsertedJobIds,
           );
+          // One person's failed alert must not stop the others.
+          notifications.sent += await alertSavedSearches(
+            user.id,
+            newlyInsertedJobIds,
+          ).catch((error) => {
+            app.log.error(
+              { error: safeErrorMessage(error) },
+              "Saved search alert failed",
+            );
+            return 0;
+          });
+        }
         const hasSyncFailure = results.some(
           (result: any) => result.error || result.status !== 200,
         );
