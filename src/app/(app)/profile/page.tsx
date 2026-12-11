@@ -35,6 +35,13 @@ export default function ProfilePage() {
     skills: "",
     workModes: "Remote, Hybrid",
   });
+  const [details, setDetails] = useState({
+    phone: "",
+    headline: "",
+    noticePeriod: "",
+    currentCtc: "",
+    expectedCtc: "",
+  });
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [parsed, setParsed] = useState<Parsed | null>(null);
   const [editing, setEditing] = useState(false);
@@ -50,6 +57,14 @@ export default function ProfilePage() {
     fetch(`${api}/api/profile`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
+        if (d?.profile)
+          setDetails({
+            phone: d.profile.phone ?? "",
+            headline: d.profile.headline ?? "",
+            noticePeriod: d.profile.noticePeriod ?? "",
+            currentCtc: d.profile.currentCtc ?? "",
+            expectedCtc: d.profile.expectedCtc ?? "",
+          });
         if (d?.profile)
           setProfile({
             name: d.profile.name ?? "",
@@ -127,6 +142,17 @@ export default function ProfilePage() {
       refreshed
         ? "Resume saved and your skills are on your profile. Your matches are updating and will be ready in about half a minute."
         : "Resume saved. Your skills are on your profile. Press Save and refresh matches to update your jobs.",
+    );
+  }
+  async function saveDetails(e: React.FormEvent) {
+    e.preventDefault();
+    const r = await fetch(`${api}/api/profile`, {
+      method: "PUT",
+      headers: json,
+      body: JSON.stringify(details),
+    }).catch(() => null);
+    setNotice(
+      r?.ok ? "Application details saved." : "Could not save these details.",
     );
   }
   async function saveProfile(e: React.FormEvent) {
@@ -319,6 +345,49 @@ export default function ProfilePage() {
             type="submit"
             isLoading={busy === "profile"}
           />
+        </form>
+      </section>
+
+      <section className="company-panel">
+        <Heading level={3}>3. Application details</Heading>
+        <Text type="supporting" color="secondary">
+          Forms ask for these again and again. They appear in the Apply pack on
+          each job, ready to copy.
+        </Text>
+        <form className="form-grid" onSubmit={saveDetails}>
+          <TextInput
+            label="Phone"
+            placeholder="+91 98765 43210"
+            value={details.phone}
+            onChange={(value) => setDetails({ ...details, phone: value })}
+          />
+          <TextInput
+            label="Headline"
+            placeholder="Backend engineer with 3 years in Python"
+            value={details.headline}
+            onChange={(value) => setDetails({ ...details, headline: value })}
+          />
+          <TextInput
+            label="Notice period"
+            placeholder="30 days"
+            value={details.noticePeriod}
+            onChange={(value) =>
+              setDetails({ ...details, noticePeriod: value })
+            }
+          />
+          <TextInput
+            label="Current CTC"
+            placeholder="8 LPA"
+            value={details.currentCtc}
+            onChange={(value) => setDetails({ ...details, currentCtc: value })}
+          />
+          <TextInput
+            label="Expected CTC"
+            placeholder="12 LPA"
+            value={details.expectedCtc}
+            onChange={(value) => setDetails({ ...details, expectedCtc: value })}
+          />
+          <Button label="Save details" variant="primary" type="submit" />
         </form>
       </section>
     </VStack>

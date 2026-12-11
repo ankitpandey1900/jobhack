@@ -182,10 +182,26 @@ function clearPendingApply(userId: string) {
   localStorage.removeItem(pendingKey(userId));
 }
 
-type Me = { name: string; email: string; phone: string; headline: string };
+type Me = {
+  name: string;
+  email: string;
+  phone: string;
+  headline: string;
+  noticePeriod: string;
+  currentCtc: string;
+  expectedCtc: string;
+};
 
 // Details people re-type on every application form, each with a copy button.
-function ApplyPack({ job, me }: { job: Job; me: Me }) {
+function ApplyPack({
+  job,
+  me,
+  defaultOpen = false,
+}: {
+  job: Job;
+  me: Me;
+  defaultOpen?: boolean;
+}) {
   const [copied, setCopied] = useState("");
   const skills = (job.matchingSkills ?? []).slice(0, 4).join(", ");
   const note = [
@@ -199,6 +215,9 @@ function ApplyPack({ job, me }: { job: Job; me: Me }) {
     ["Email", me.email],
     ["Phone", me.phone],
     ["Headline", me.headline],
+    ["Notice period", me.noticePeriod],
+    ["Current CTC", me.currentCtc],
+    ["Expected CTC", me.expectedCtc],
     ["Short cover note", note],
   ].filter(([, v]) => v);
   async function copy(label: string, value: string) {
@@ -206,7 +225,10 @@ function ApplyPack({ job, me }: { job: Job; me: Me }) {
     setCopied(label);
   }
   return (
-    <Collapsible trigger={<Text type="label">Apply pack</Text>}>
+    <Collapsible
+      defaultIsOpen={defaultOpen}
+      trigger={<Text type="label">Apply pack</Text>}
+    >
       <VStack gap={2}>
         {rows.map(([label, value]) => (
           <HStack key={label} hAlign="between" vAlign="center" gap={3}>
@@ -556,10 +578,14 @@ export default function JobsPage() {
   const [sheet, setSheet] = useState(false);
   const [more, setMore] = useState(false);
   const [telegramOn, setTelegramOn] = useState(false);
+  const [packJob, setPackJob] = useState<Job | null>(null);
   const [profileInfo, setProfileInfo] = useState({
     name: "",
     phone: "",
     headline: "",
+    noticePeriod: "",
+    currentCtc: "",
+    expectedCtc: "",
   });
   const [since, setSince] = useState<number | null>(null);
   const wide = useWide();
@@ -712,6 +738,9 @@ export default function JobsPage() {
           name: d?.profile?.name ?? "",
           phone: d?.profile?.phone ?? "",
           headline: d?.profile?.headline ?? "",
+          noticePeriod: d?.profile?.noticePeriod ?? "",
+          currentCtc: d?.profile?.currentCtc ?? "",
+          expectedCtc: d?.profile?.expectedCtc ?? "",
         }),
       )
       .catch(() => {});
@@ -858,6 +887,21 @@ export default function JobsPage() {
           onClick={() => setSheet(true)}
         />
       </HStack>
+      <BottomSheet
+        label="Apply pack"
+        isOpen={packJob !== null}
+        onOpenChange={(open) => !open && setPackJob(null)}
+        height="hug"
+        padding={4}
+      >
+        {packJob && (
+          <ApplyPack
+            job={packJob}
+            me={{ ...profileInfo, email: session?.email ?? "" }}
+            defaultOpen
+          />
+        )}
+      </BottomSheet>
       <BottomSheet
         label="Filter jobs"
         isOpen={sheet}
@@ -1063,6 +1107,10 @@ export default function JobsPage() {
                           label: "Tailor resume",
                           isDisabled: !selectedResume,
                           onClick: () => void prepare(job),
+                        },
+                        {
+                          label: "Apply pack",
+                          onClick: () => setPackJob(job),
                         },
                       ]}
                     />

@@ -61,6 +61,10 @@ export function registerProfileRoutes() {
     const schema = z.object({
       name: z.string().max(120).optional(),
       headline: z.string().max(180).optional(),
+      phone: z.string().max(40).optional(),
+      noticePeriod: z.string().max(60).optional(),
+      currentCtc: z.string().max(60).optional(),
+      expectedCtc: z.string().max(60).optional(),
       preferredRoles: z.array(z.string().max(80)).optional(),
       preferredLocations: z.array(z.string().max(80)).optional(),
       workModes: z.array(z.enum(["Remote", "Hybrid", "On-site"])).optional(),

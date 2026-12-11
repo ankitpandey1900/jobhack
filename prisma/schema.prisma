@@ -86,6 +86,9 @@ model UserProfile {
   name               String?
   phone              String?
   headline           String?
+  noticePeriod       String?
+  currentCtc         String?
+  expectedCtc        String?
   preferredRoles     String[] @default([])
   preferredLocations String[] @default([])
   workModes          String[] @default([])
