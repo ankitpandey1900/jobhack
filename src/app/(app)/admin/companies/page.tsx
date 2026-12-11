@@ -8,6 +8,10 @@ import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { Selector } from "@astryxdesign/core/Selector";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { Table, pixel, proportional } from "@astryxdesign/core/Table";
 import { api } from "../../../../lib/api-base";
@@ -23,6 +27,14 @@ const dot = {
   Unverified: "neutral",
   Disabled: "neutral",
 } as const;
+const emptyDraft = {
+  name: "",
+  website: "",
+  careersUrl: "",
+  category: "",
+  provider: "",
+  boardId: "",
+};
 const json = { "content-type": "application/json" };
 const status = (c: any): keyof typeof dot =>
   c.verificationStatus ?? "Unverified";
@@ -45,6 +57,7 @@ export default function CompaniesAdminPage() {
   const [bulkPriority, setBulkPriority] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState(emptyDraft);
 
   const load = () =>
     fetch(`${api}/api/companies`)
@@ -122,25 +135,24 @@ export default function CompaniesAdminPage() {
 
   async function addCompany(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget;
-    const f = new FormData(form);
+    const f = draft;
     const r = await fetch(`${api}/api/companies`, {
       method: "POST",
       headers: json,
       body: JSON.stringify({
-        name: f.get("name"),
-        website: f.get("website"),
-        careersUrl: f.get("careersUrl"),
-        category: f.get("category"),
-        ...(f.get("provider") ? { provider: f.get("provider") } : {}),
-        ...(f.get("boardId") ? { boardId: f.get("boardId") } : {}),
+        name: f.name,
+        website: f.website,
+        careersUrl: f.careersUrl,
+        category: f.category,
+        ...(f.provider ? { provider: f.provider } : {}),
+        ...(f.boardId ? { boardId: f.boardId } : {}),
         classificationVerified: false,
         isProductCompany: false,
       }),
     });
     if (r.ok) {
       void load();
-      form.reset();
+      setDraft(emptyDraft);
       setAdding(false);
       setNotice("Company added to the unverified review queue.");
     } else setNotice("Could not add company.");
@@ -171,27 +183,45 @@ export default function CompaniesAdminPage() {
 
       {adding && (
         <form className="company-panel form-grid" onSubmit={addCompany}>
-          <input name="name" placeholder="Company name" required />
-          <input name="website" placeholder="Website URL" type="url" />
-          <input
-            name="careersUrl"
-            placeholder="Official careers URL"
+          <TextInput
+            label="Company name"
+            isRequired
+            value={draft.name}
+            onChange={(value) => setDraft({ ...draft, name: value })}
+          />
+          <TextInput
+            label="Website URL"
             type="url"
+            value={draft.website}
+            onChange={(value) => setDraft({ ...draft, website: value })}
           />
-          <input
-            name="category"
-            placeholder="Category (SaaS, fintech…)"
-            required
+          <TextInput
+            label="Official careers URL"
+            type="url"
+            value={draft.careersUrl}
+            onChange={(value) => setDraft({ ...draft, careersUrl: value })}
           />
-          <select name="provider">
-            <option value="">ATS connector (optional)</option>
-            {PROVIDERS.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-          <input name="boardId" placeholder="Public board identifier" />
+          <TextInput
+            label="Category"
+            placeholder="SaaS, fintech…"
+            isRequired
+            value={draft.category}
+            onChange={(value) => setDraft({ ...draft, category: value })}
+          />
+          <Selector
+            label="ATS connector"
+            placeholder="None yet"
+            hasClear
+            value={draft.provider || null}
+            onChange={(value) => setDraft({ ...draft, provider: value ?? "" })}
+            options={PROVIDERS}
+          />
+          <TextInput
+            label="Board identifier"
+            placeholder="Public board identifier"
+            value={draft.boardId}
+            onChange={(value) => setDraft({ ...draft, boardId: value })}
+          />
           <Button
             label="Save to review queue"
             variant="primary"
@@ -280,54 +310,42 @@ export default function CompaniesAdminPage() {
       </Grid>
 
       <HStack gap={3} wrap="wrap" vAlign="end">
-        <label>
-          Search
-          <input
-            value={filters.search}
-            placeholder="Name, category, ATS"
-            onChange={(e) => setFilters({ ...filters, search: e.target.value })}
-          />
-        </label>
-        <label>
-          Category
-          <select
-            value={filters.category}
-            onChange={(e) =>
-              setFilters({ ...filters, category: e.target.value })
-            }
-          >
-            <option value="">All</option>
-            {categories.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Status
-          <select
-            value={filters.status}
-            onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-          >
-            <option value="">All</option>
-            {STATUSES.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Priority
-          <select
-            value={filters.priority}
-            onChange={(e) =>
-              setFilters({ ...filters, priority: e.target.value })
-            }
-          >
-            <option value="">All</option>
-            {PRIORITIES.map((p) => (
-              <option key={p}>{p}</option>
-            ))}
-          </select>
-        </label>
+        <TextInput
+          label="Search"
+          placeholder="Name, category, ATS"
+          hasClear
+          startIcon="search"
+          value={filters.search}
+          onChange={(value) => setFilters({ ...filters, search: value })}
+        />
+        <Selector
+          label="Category"
+          hasClear
+          placeholder="All"
+          value={filters.category || null}
+          onChange={(value) =>
+            setFilters({ ...filters, category: value ?? "" })
+          }
+          options={categories}
+        />
+        <Selector
+          label="Status"
+          hasClear
+          placeholder="All"
+          value={filters.status || null}
+          onChange={(value) => setFilters({ ...filters, status: value ?? "" })}
+          options={STATUSES}
+        />
+        <Selector
+          label="Priority"
+          hasClear
+          placeholder="All"
+          value={filters.priority || null}
+          onChange={(value) =>
+            setFilters({ ...filters, priority: value ?? "" })
+          }
+          options={PRIORITIES}
+        />
         <Text type="supporting" color="secondary">
           {rows.length} of {companies.length}
         </Text>
@@ -336,16 +354,15 @@ export default function CompaniesAdminPage() {
       {selected.length > 0 && (
         <HStack gap={3} wrap="wrap" vAlign="end" className="company-panel">
           <Text type="label">{selected.length} selected</Text>
-          <select
-            aria-label="Bulk status"
-            value={bulkStatus}
-            onChange={(e) => setBulkStatus(e.target.value)}
-          >
-            <option value="">Set status…</option>
-            {["Unverified", "Pending", "Failed", "Disabled"].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
+          <Selector
+            label="Bulk status"
+            hasClear
+            isLabelHidden
+            placeholder="Set status…"
+            value={bulkStatus || null}
+            onChange={(value) => setBulkStatus(value ?? "")}
+            options={["Unverified", "Pending", "Failed", "Disabled"]}
+          />
           <Button
             label="Apply"
             variant="secondary"
@@ -354,16 +371,15 @@ export default function CompaniesAdminPage() {
               void bulk({ verificationStatus: bulkStatus }, "status")
             }
           />
-          <select
-            aria-label="Bulk priority"
-            value={bulkPriority}
-            onChange={(e) => setBulkPriority(e.target.value)}
-          >
-            <option value="">Set priority…</option>
-            {PRIORITIES.map((p) => (
-              <option key={p}>{p}</option>
-            ))}
-          </select>
+          <Selector
+            label="Bulk priority"
+            hasClear
+            isLabelHidden
+            placeholder="Set priority…"
+            value={bulkPriority || null}
+            onChange={(value) => setBulkPriority(value ?? "")}
+            options={PRIORITIES}
+          />
           <Button
             label="Apply"
             variant="secondary"
@@ -393,13 +409,13 @@ export default function CompaniesAdminPage() {
             key: "select",
             width: pixel(48),
             header: (
-              <input
-                type="checkbox"
-                aria-label="Select all visible"
-                checked={allVisible}
-                onChange={(e) =>
+              <CheckboxInput
+                label="Select all visible"
+                isLabelHidden
+                value={allVisible}
+                onChange={(checked) =>
                   setSelected(
-                    e.target.checked
+                    checked
                       ? [...new Set([...selected, ...rows.map((c) => c.id)])]
                       : selected.filter((id) => !rows.some((c) => c.id === id)),
                   )
@@ -407,13 +423,13 @@ export default function CompaniesAdminPage() {
               />
             ),
             renderCell: (c: any) => (
-              <input
-                type="checkbox"
-                aria-label={`Select ${c.name}`}
-                checked={selected.includes(c.id)}
-                onChange={(e) =>
+              <CheckboxInput
+                label={`Select ${c.name}`}
+                isLabelHidden
+                value={selected.includes(c.id)}
+                onChange={(checked) =>
                   setSelected(
-                    e.target.checked
+                    checked
                       ? [...selected, c.id]
                       : selected.filter((id) => id !== c.id),
                   )
@@ -541,8 +557,8 @@ function CompanyDrawer({
   const [provider, setProvider] = useState(c.source?.provider ?? "greenhouse");
   const [confirmed, setConfirmed] = useState(false);
   const val = (k: string, fallback: any = "") => edit[k] ?? c[k] ?? fallback;
-  const set = (k: string) => (e: React.ChangeEvent<any>) =>
-    setEdit({ ...edit, [k]: e.target.value });
+  const set = (k: string) => (value: string | null) =>
+    setEdit({ ...edit, [k]: value ?? "" });
   const canSync =
     c.active &&
     c.source?.active &&
@@ -609,67 +625,54 @@ function CompanyDrawer({
 
       <VStack gap={3}>
         <Heading level={5}>Details</Heading>
-        <label>
-          Name
-          <input value={val("name")} onChange={set("name")} />
-        </label>
-        <label>
-          Website
-          <input type="url" value={val("website")} onChange={set("website")} />
-        </label>
-        <label>
-          Careers URL
-          <input
-            type="url"
-            value={val("careersUrl")}
-            onChange={set("careersUrl")}
-          />
-        </label>
-        <label>
-          Category
-          <input value={val("category")} onChange={set("category")} />
-        </label>
-        <label>
-          Origin
-          <select
-            value={val("companyOrigin", "Unknown")}
-            onChange={set("companyOrigin")}
-          >
-            <option>India-origin</option>
-            <option>Global</option>
-            <option>Unknown</option>
-          </select>
-        </label>
-        <label>
-          Business model
-          <select
-            value={val("businessModel", "Unverified")}
-            onChange={set("businessModel")}
-          >
-            <option>Product</option>
-            <option>Product-led platform</option>
-            <option>Hardware/product engineering</option>
-            <option>Unverified</option>
-          </select>
-        </label>
-        <label>
-          Priority
-          <select
-            value={val("priorityLevel", "Low")}
-            onChange={set("priorityLevel")}
-          >
-            {PRIORITIES.map((p) => (
-              <option key={p}>{p}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Notes
-          <textarea
-            value={val("verificationNotes")}
-            onChange={set("verificationNotes")}
-          />
-        </label>
+        <TextInput label="Name" value={val("name")} onChange={set("name")} />
+        <TextInput
+          label="Website"
+          type="url"
+          value={val("website")}
+          onChange={set("website")}
+        />
+        <TextInput
+          label="Careers URL"
+          type="url"
+          value={val("careersUrl")}
+          onChange={set("careersUrl")}
+        />
+        <TextInput
+          label="Category"
+          value={val("category")}
+          onChange={set("category")}
+        />
+        <Selector
+          label="Origin"
+          value={val("companyOrigin", "Unknown")}
+          onChange={set("companyOrigin")}
+          options={["India-origin", "Global", "Unknown"]}
+        />
+        <Selector
+          label="Business model"
+          value={val("businessModel", "Unverified")}
+          onChange={set("businessModel")}
+          options={[
+            "Product",
+            "Product-led platform",
+            "Hardware/product engineering",
+            "Services",
+            "Unverified",
+          ]}
+        />
+        <Selector
+          label="Priority"
+          value={val("priorityLevel", "Low")}
+          onChange={set("priorityLevel")}
+          options={PRIORITIES}
+        />
+        <TextArea
+          label="Notes"
+          rows={3}
+          value={val("verificationNotes")}
+          onChange={set("verificationNotes")}
+        />
         <Button
           label="Save details"
           variant="secondary"
@@ -696,35 +699,23 @@ function CompanyDrawer({
 
       <VStack gap={3}>
         <Heading level={5}>Job board</Heading>
-        <label>
-          Connector
-          <select
-            value={provider}
-            onChange={(e) => setProvider(e.target.value)}
-          >
-            {PROVIDERS.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Board ID
-          <input
-            value={boardId}
-            placeholder="Public board identifier"
-            onChange={(e) => setBoardId(e.target.value)}
-          />
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={confirmed}
-            onChange={(e) => setConfirmed(e.target.checked)}
-          />{" "}
-          This exact board is linked from the official careers page
-        </label>
+        <Selector
+          label="Connector"
+          value={provider}
+          onChange={(value) => setProvider(value ?? provider)}
+          options={PROVIDERS}
+        />
+        <TextInput
+          label="Board ID"
+          placeholder="Public board identifier"
+          value={boardId}
+          onChange={(value) => setBoardId(value)}
+        />
+        <CheckboxInput
+          label="This exact board is linked from the official careers page"
+          value={confirmed}
+          onChange={(checked) => setConfirmed(checked)}
+        />
         <Button
           label="Test source and verify"
           variant="secondary"
