@@ -1,3 +1,4 @@
+import { dedupeJobs } from "../../domain/jobDedupe";
 import { db } from "../context";
 import { buildJobWhere, savedFilters } from "./jobSearch";
 
@@ -34,8 +35,10 @@ export async function alertSavedSearches(userId: string, newJobIds: string[]) {
     const fresh = jobs.filter(
       (job) => !done.has(`search:${search.id}:${job.id}`),
     );
-    if (!fresh.length) continue;
-    const text = `New jobs for "${search.name}" (${fresh.length})\n\n${fresh
+    // Every copy is logged as sent below, but a repeated posting is listed once in the message.
+    const listed = dedupeJobs(fresh.map((job) => ({ job }))).map((r) => r.job);
+    if (!listed.length) continue;
+    const text = `New jobs for "${search.name}" (${listed.length})\n\n${listed
       .slice(0, 10)
       .map(
         (job) =>
@@ -43,7 +46,7 @@ export async function alertSavedSearches(userId: string, newJobIds: string[]) {
       )
       .join(
         "\n\n",
-      )}${fresh.length > 10 ? `\n\n+${fresh.length - 10} more on JobHack` : ""}`;
+      )}${listed.length > 10 ? `\n\n+${listed.length - 10} more on JobHack` : ""}`;
     const response = await fetch(
       `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`,
       {

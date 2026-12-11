@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { matchWeights, normLoc } from "../../domain/matching";
 import { createResumeDraft } from "../../domain/resumeTailoring";
+import { dedupeJobs } from "../../domain/jobDedupe";
 import { app, currentUserId, db } from "../context";
 import { buildJobWhere, indiaPlace } from "../services/jobSearch";
 
@@ -91,6 +92,7 @@ export function registerJobRoutes() {
           (y.job.postedAt ? +new Date(y.job.postedAt) : 0) -
           (x.job.postedAt ? +new Date(x.job.postedAt) : 0),
       );
+    filtered = dedupeJobs(filtered);
     const dto = ({ job: j, match: m }: Row) => ({
       id: j.id,
       title: j.title,

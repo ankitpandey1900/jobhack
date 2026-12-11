@@ -21,6 +21,7 @@ import {
   useTableSortable,
 } from "@astryxdesign/core/Table";
 import { api } from "../../../../lib/api-base";
+import { ago, syncHealth } from "../../../../domain/syncHealth";
 import { useSession } from "../../session";
 import { CompanyLogo } from "../../../../components/CompanyLogo";
 
@@ -119,6 +120,7 @@ export default function CompaniesAdminPage() {
     [companies],
   );
   const live = companies.filter((c) => c.active);
+  const health = syncHealth(companies);
   const topBoards = [...companies]
     .filter((c) => (c.openJobs ?? 0) > 0)
     .sort((a, b) => b.openJobs - a.openJobs)
@@ -245,6 +247,36 @@ export default function CompaniesAdminPage() {
             type="submit"
           />
         </form>
+      )}
+
+      {loaded && (
+        <Card>
+          <VStack gap={2}>
+            <Heading level={4}>Sync health</Heading>
+            <Text className={health.stalled ? "sync-bad" : undefined}>
+              {health.minutesAgo === null
+                ? "No live company has synced yet"
+                : `${health.stalled ? "Stalled. " : ""}Last sync ${ago(health.minutesAgo)}`}
+            </Text>
+            {health.behind.length > 0 && (
+              <Text type="supporting" color="secondary">
+                Not synced in over 3 hours ({health.behind.length}):{" "}
+                {health.behind.slice(0, 8).join(", ")}
+                {health.behind.length > 8 ? "…" : ""}
+              </Text>
+            )}
+            {health.failing.length > 0 && (
+              <Text type="supporting" color="secondary">
+                Last sync failed ({health.failing.length}):{" "}
+                {health.failing
+                  .slice(0, 6)
+                  .map((f) => `${f.name} (${f.error})`)
+                  .join(", ")}
+                {health.failing.length > 6 ? "…" : ""}
+              </Text>
+            )}
+          </VStack>
+        </Card>
       )}
 
       <Grid columns={{ minWidth: 180, max: 4, repeat: "fit" }} gap={3}>
