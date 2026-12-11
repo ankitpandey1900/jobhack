@@ -9,10 +9,23 @@ import {
 // Jooble lists India jobs for employers that publish no feed of their own (TCS, Cognizant, Infosys ...).
 // boardId is the employer name, with other spellings after a "|" ("HCLTech|HCL Technologies").
 // Needs a free India key in JOOBLE_API_KEY, requested at in.jooble.org/api/about. India keys only work on the in.jooble.org host.
-// shortcut: the free key allows 100 requests a day, so each employer is fetched at most every 12 hours (kept in memory, so a restart refetches); move the timestamp to the database if restarts get frequent.
+// The free key allows 100 requests a day, so each employer is fetched at most every 12 hours.
+// The API swaps in a database store so deploys do not reset the clock; this in-memory one is the default for tests and scripts.
 const pages = 3;
 const minGapMs = 12 * 60 * 60 * 1000;
-const lastFetch = new Map<string, number>();
+export type GapStore = {
+  get(key: string): Promise<number>;
+  set(key: string, at: number): Promise<void>;
+  clear(key: string): Promise<void>;
+};
+const memory = new Map<string, number>();
+export const joobleGap: { store: GapStore } = {
+  store: {
+    get: async (k) => memory.get(k) ?? 0,
+    set: async (k, at) => void memory.set(k, at),
+    clear: async (k) => void memory.delete(k),
+  },
+};
 
 export class JoobleConnector implements JobConnector {
   readonly source = "jooble" as const;
@@ -24,8 +37,9 @@ export class JoobleConnector implements JobConnector {
     if (!key) throw new Error("JOOBLE_API_KEY is not set.");
     if (!c.boardId) throw new Error(`Employer name missing for ${c.name}`);
     // An empty result closes nothing, so skipping a sync is safe.
-    if (Date.now() - (lastFetch.get(c.boardId) ?? 0) < minGapMs) return [];
-    lastFetch.set(c.boardId, Date.now());
+    if (Date.now() - (await joobleGap.store.get(c.boardId)) < minGapMs)
+      return [];
+    await joobleGap.store.set(c.boardId, Date.now());
 
     try {
       const names = c.boardId.split("|").map((n) => n.trim().toLowerCase());
@@ -43,7 +57,9 @@ export class JoobleConnector implements JobConnector {
           }),
         });
         if (!res.ok) {
-          throw new Error(`Source returned HTTP ${res.status}`);
+          throw Object.assign(new Error(`Source returned HTTP ${res.status}`), {
+            status: res.status,
+          });
         }
         const results: any[] = (await res.json()).jobs ?? [];
         for (const j of results) {
@@ -69,8 +85,9 @@ export class JoobleConnector implements JobConnector {
       }
       return jobs;
     } catch (e) {
-      // A failed fetch must not block the next try for 12 hours.
-      lastFetch.delete(c.boardId);
+      // A failed fetch must not block the next try for 12 hours, except when Jooble says we asked too often.
+      if ((e as { status?: number }).status !== 429)
+        await joobleGap.store.clear(c.boardId);
       throw e;
     }
   }

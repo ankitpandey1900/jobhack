@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { JoobleConnector } from "./jooble";
+import { JoobleConnector, joobleGap } from "./jooble";
 
 const company = (boardId: string) => ({
   id: "c",
@@ -73,6 +73,37 @@ describe("Jooble connector with synthetic payloads", () => {
     await expect(connector.fetch(company("Genpact"))).rejects.toThrow();
     await connector.fetch(company("Genpact"));
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("waits out the 12 hours after Jooble says we asked too often", async () => {
+    vi.stubEnv("JOOBLE_API_KEY", "key");
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response("", { status: 429 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const connector = new JoobleConnector();
+    await expect(connector.fetch(company("Mphasis"))).rejects.toThrow("429");
+    expect(await connector.fetch(company("Mphasis"))).toEqual([]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads and writes the clock through the swappable store", async () => {
+    vi.stubEnv("JOOBLE_API_KEY", "key");
+    const seen: string[] = [];
+    const original = joobleGap.store;
+    joobleGap.store = {
+      get: async () => (seen.push("get"), Date.now()),
+      set: async () => void seen.push("set"),
+      clear: async () => void seen.push("clear"),
+    };
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await new JoobleConnector().fetch(company("Persistent"))).toEqual(
+      [],
+    );
+    joobleGap.store = original;
+    expect(seen).toEqual(["get"]);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("says so when the key is missing", async () => {

@@ -6,7 +6,7 @@ import { GreenhouseConnector } from "../connectors/greenhouse";
 import { LeverConnector } from "../connectors/lever";
 import { AshbyConnector } from "../connectors/ashby";
 import { SmartRecruitersConnector } from "../connectors/smartrecruiters";
-import { JoobleConnector } from "../connectors/jooble";
+import { JoobleConnector, joobleGap } from "../connectors/jooble";
 
 export const app = Fastify({
   logger: {
@@ -19,6 +19,27 @@ export const db = withDbRetry(
     transactionOptions: { maxWait: 10_000, timeout: 30_000 },
   }),
 );
+// Jooble's daily request limit is shared by every deploy, so its last-fetch times live in the database.
+const gapKey = (k: string) => `jooble:${k}`;
+joobleGap.store = {
+  get: async (k) =>
+    Number(
+      (
+        (await db.systemSetting.findUnique({ where: { key: gapKey(k) } }))
+          ?.value as { at?: number } | undefined
+      )?.at ?? 0,
+    ),
+  set: async (k, at) => {
+    await db.systemSetting.upsert({
+      where: { key: gapKey(k) },
+      create: { key: gapKey(k), value: { at } },
+      update: { value: { at } },
+    });
+  },
+  clear: async (k) => {
+    await db.systemSetting.deleteMany({ where: { key: gapKey(k) } });
+  },
+};
 export type AuthContext = { userId: string; role: string } | null;
 export const authContext = new AsyncLocalStorage<AuthContext>();
 export const currentUserId = () => authContext.getStore()?.userId;
