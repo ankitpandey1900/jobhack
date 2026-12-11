@@ -1085,7 +1085,7 @@ app.get("/api/jobs/:id", async (req: any, reply) => {
       },
     },
     include: {
-      company: true,
+      company: { select: { name: true, category: true } },
       skills: true,
       ...(userId ? { matches: { where: { userId } } } : {}),
     },

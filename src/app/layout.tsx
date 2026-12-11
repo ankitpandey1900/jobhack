@@ -8,7 +8,13 @@ export const metadata = {
   title: "JobHack | India product jobs",
   description: "Find and track product-company opportunities in India.",
   appleWebApp: { capable: true, title: "JobHack", statusBarStyle: "default" },
-  icons: { apple: "/apple-touch-icon.png" },
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
 };
 export const viewport = { themeColor: "#0B0B0F" };
 export default function RootLayout({ children }: { children: ReactNode }) {
