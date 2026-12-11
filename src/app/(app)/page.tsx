@@ -7,6 +7,7 @@ import { Grid } from "@astryxdesign/core/Grid";
 import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import type { Job } from "../../types";
 import { api } from "../../lib/api-base";
 
@@ -14,6 +15,47 @@ const get = (path: string) =>
   fetch(`${api}${path}`)
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null);
+
+// Plain SVG bars in the accent colour; the last bar (today) is the one that matters.
+function Bars({ data }: { data: { label: string; value: number }[] }) {
+  const max = Math.max(1, ...data.map((d) => d.value));
+  const w = 100 / data.length;
+  return (
+    <VStack gap={1}>
+      <svg
+        viewBox="0 0 100 32"
+        preserveAspectRatio="none"
+        role="img"
+        aria-label="New jobs per day"
+        className="bars"
+      >
+        {data.map((d, i) => {
+          const h = Math.max((d.value / max) * 30, 0.8);
+          return (
+            <rect
+              key={i}
+              x={i * w + w * 0.12}
+              y={32 - h}
+              width={w * 0.76}
+              height={h}
+              className={i === data.length - 1 ? "bar now" : "bar"}
+            >
+              <title>{`${d.label}: ${d.value}`}</title>
+            </rect>
+          );
+        })}
+      </svg>
+      <HStack hAlign="between">
+        <Text type="supporting" color="secondary">
+          14 days ago
+        </Text>
+        <Text type="supporting" color="secondary">
+          Today
+        </Text>
+      </HStack>
+    </VStack>
+  );
+}
 
 export default function OverviewPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -25,12 +67,14 @@ export default function OverviewPage() {
   const [hasResume, setHasResume] = useState(true);
   const [telegram, setTelegram] = useState(true);
   const [ready, setReady] = useState(false);
+  const [stats, setStats] = useState<any>(null);
   useEffect(() => {
     void get("/api/jobs?matched=true").then((d) => {
       // Only ranked results count; the unranked fallback is just the latest openings.
       setJobs(d?.ranked ? d.jobs : []);
       setMatchedTotal(d?.ranked ? (d.total ?? d.jobs.length) : 0);
     });
+    void get("/api/stats").then(setStats);
     void get("/api/jobs/saved").then((d) => setSaved(d?.jobIds?.length ?? 0));
     void get("/api/applications").then((d) => setApplications(d?.length ?? 0));
     void get("/api/reminders?days=7").then((d) => setReminders(d ?? []));
@@ -157,6 +201,107 @@ export default function OverviewPage() {
               </Card>
             ))}
           </Grid>
+          {stats && (
+            <Grid columns={{ minWidth: 320, max: 2, repeat: "fit" }} gap={3}>
+              <Card>
+                <VStack gap={3}>
+                  <VStack gap={0}>
+                    <Heading level={4}>New jobs, last 14 days</Heading>
+                    <Text type="supporting" color="secondary">
+                      {stats.openJobs.toLocaleString("en-IN")} open roles at{" "}
+                      {stats.companies} companies
+                    </Text>
+                  </VStack>
+                  <Bars
+                    data={stats.newPerDay.map((d: any) => ({
+                      label: d.day.slice(8),
+                      value: d.count,
+                    }))}
+                  />
+                </VStack>
+              </Card>
+              <Card>
+                <VStack gap={3}>
+                  <Heading level={4}>Your matches by strength</Heading>
+                  {stats.scoreBands.map((b: any) => (
+                    <VStack key={b.label} gap={1}>
+                      <HStack hAlign="between">
+                        <Text type="supporting">{b.label}</Text>
+                        <Text type="supporting" color="secondary">
+                          {b.count}
+                        </Text>
+                      </HStack>
+                      <ProgressBar
+                        isLabelHidden
+                        label={b.label}
+                        value={b.count}
+                        max={Math.max(
+                          1,
+                          ...stats.scoreBands.map((x: any) => x.count),
+                        )}
+                      />
+                    </VStack>
+                  ))}
+                </VStack>
+              </Card>
+              <Card>
+                <VStack gap={3}>
+                  <Heading level={4}>Companies hiring for you</Heading>
+                  {stats.topCompanies.length ? (
+                    stats.topCompanies.map((c: any) => (
+                      <VStack key={c.name} gap={1}>
+                        <HStack hAlign="between">
+                          <Text type="supporting">{c.name}</Text>
+                          <Text type="supporting" color="secondary">
+                            {c.count}
+                          </Text>
+                        </HStack>
+                        <ProgressBar
+                          isLabelHidden
+                          variant="neutral"
+                          label={c.name}
+                          value={c.count}
+                          max={stats.topCompanies[0].count}
+                        />
+                      </VStack>
+                    ))
+                  ) : (
+                    <Text color="secondary">No matches yet</Text>
+                  )}
+                </VStack>
+              </Card>
+              <Card>
+                <VStack gap={3}>
+                  <Heading level={4}>Application pipeline</Heading>
+                  {stats.pipeline.length ? (
+                    stats.pipeline.map((p: any) => (
+                      <VStack key={p.status} gap={1}>
+                        <HStack hAlign="between">
+                          <Text type="supporting">{p.status}</Text>
+                          <Text type="supporting" color="secondary">
+                            {p.count}
+                          </Text>
+                        </HStack>
+                        <ProgressBar
+                          isLabelHidden
+                          variant="neutral"
+                          label={p.status}
+                          value={p.count}
+                          max={Math.max(
+                            ...stats.pipeline.map((x: any) => x.count),
+                          )}
+                        />
+                      </VStack>
+                    ))
+                  ) : (
+                    <Text color="secondary">
+                      Track a job from the Jobs page to see your pipeline
+                    </Text>
+                  )}
+                </VStack>
+              </Card>
+            </Grid>
+          )}
           <Grid columns={{ minWidth: 320, max: 2, repeat: "fit" }} gap={3}>
             <Card>
               <VStack gap={2}>

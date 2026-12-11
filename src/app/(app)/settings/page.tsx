@@ -5,6 +5,8 @@ import { HStack } from "@astryxdesign/core/HStack";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
+import { Selector } from "@astryxdesign/core/Selector";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import { api } from "../../../lib/api-base";
 import { authClient } from "../../../lib/auth-client";
 
@@ -136,51 +138,41 @@ export default function SettingsPage() {
           )}
         </HStack>
         <form className="form-grid" onSubmit={savePrefs}>
-          <label>
-            Minimum match score
-            <input
-              type="number"
-              min="0"
-              max="100"
-              value={prefs.minimumScore}
-              onChange={(e) =>
-                setPrefs({ ...prefs, minimumScore: Number(e.target.value) })
-              }
-            />
-          </label>
-          <label>
-            Frequency
-            <select
-              value={prefs.frequency}
-              onChange={(e) =>
-                setPrefs({ ...prefs, frequency: e.target.value })
-              }
-            >
-              <option value="daily">Daily</option>
-              <option value="instant">Instant</option>
-              <option value="weekly">Weekly</option>
-            </select>
-          </label>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={prefs.enabled}
-              onChange={(e) =>
-                setPrefs({ ...prefs, enabled: e.target.checked })
-              }
-            />{" "}
-            Enable alerts
-          </label>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={prefs.dailyDigest}
-              onChange={(e) =>
-                setPrefs({ ...prefs, dailyDigest: e.target.checked })
-              }
-            />{" "}
-            Send daily and weekly alerts as one digest
-          </label>
+          <CheckboxInput
+            label="Enable alerts"
+            value={prefs.enabled}
+            onChange={(checked) => setPrefs({ ...prefs, enabled: checked })}
+          />
+          <Selector
+            label="Frequency"
+            value={prefs.frequency}
+            onChange={(value) =>
+              setPrefs({ ...prefs, frequency: value ?? "daily" })
+            }
+            options={[
+              { value: "daily", label: "Daily digest" },
+              { value: "instant", label: "As soon as found" },
+              { value: "weekly", label: "Weekly digest" },
+            ]}
+          />
+          <Selector
+            label="Only alert for matches of"
+            value={String(prefs.minimumScore)}
+            onChange={(value) =>
+              setPrefs({ ...prefs, minimumScore: Number(value ?? 85) })
+            }
+            options={[
+              { value: "60", label: "60% and up" },
+              { value: "70", label: "70% and up" },
+              { value: "85", label: "85% and up" },
+              { value: "95", label: "95% and up" },
+            ]}
+          />
+          <CheckboxInput
+            label="Group daily and weekly alerts into one message"
+            value={prefs.dailyDigest}
+            onChange={(checked) => setPrefs({ ...prefs, dailyDigest: checked })}
+          />
           <Button
             label="Save notification settings"
             variant="primary"

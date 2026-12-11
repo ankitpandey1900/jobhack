@@ -4,6 +4,7 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
+import { Selector } from "@astryxdesign/core/Selector";
 import { Text } from "@astryxdesign/core/Text";
 import { api } from "../../../lib/api-base";
 
@@ -70,22 +71,25 @@ export default function ApplicationsPage() {
                   Updated {new Date(a.updatedAt).toLocaleDateString()}
                 </Text>
               </VStack>
-              <select
+              <Selector
+                label={`Status for ${a.job.title}`}
+                isLabelHidden
+                size="sm"
                 value={a.status}
-                aria-label={`Status for ${a.job.title}`}
-                onChange={(e) => void updateStatus(a.job, e.target.value)}
-              >
-                <option>Discovered</option>
-                <option>Saved</option>
-                <option>Shortlisted</option>
-                <option>Application prepared</option>
-                <option>Applied</option>
-                <option>Assessment</option>
-                <option>Interview</option>
-                <option>Offer</option>
-                <option>Rejected</option>
-                <option>Withdrawn</option>
-              </select>
+                onChange={(value) => value && void updateStatus(a.job, value)}
+                options={[
+                  "Discovered",
+                  "Saved",
+                  "Shortlisted",
+                  "Application prepared",
+                  "Applied",
+                  "Assessment",
+                  "Interview",
+                  "Offer",
+                  "Rejected",
+                  "Withdrawn",
+                ]}
+              />
             </HStack>
           ))
         ) : (

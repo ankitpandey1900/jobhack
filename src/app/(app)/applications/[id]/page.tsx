@@ -8,6 +8,11 @@ import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
+import { Selector } from "@astryxdesign/core/Selector";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { DateInput } from "@astryxdesign/core/DateInput";
+type ISODateString = `${number}${number}${number}${number}-${number}${number}-${number}${number}`;
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 
 const api = "/api/backend";
 const statuses = [
@@ -228,50 +233,36 @@ export default function ApplicationDetailPage() {
           <form onSubmit={saveApplication}>
             <VStack gap={3}>
               <Heading level={3}>Application details</Heading>
-              <label>
-                Status
-                <select
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value)}
-                >
-                  {statuses.map((value) => (
-                    <option key={value}>{value}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Notes
-                <textarea
-                  className="resume-json"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                />
-              </label>
+              <Selector
+                label="Status"
+                value={status}
+                onChange={(value) => setStatus(value ?? status)}
+                options={statuses.map((value) => ({ value, label: value }))}
+              />
+              <TextArea
+                label="Notes"
+                rows={4}
+                value={notes}
+                onChange={(value) => setNotes(value)}
+              />
               <HStack gap={3} wrap="wrap">
-                <label>
-                  Applied date
-                  <input
-                    type="date"
-                    value={appliedAt}
-                    onChange={(e) => setAppliedAt(e.target.value)}
-                  />
-                </label>
-                <label>
-                  Interview date
-                  <input
-                    type="date"
-                    value={interviewAt}
-                    onChange={(e) => setInterviewAt(e.target.value)}
-                  />
-                </label>
-                <label>
-                  Follow-up reminder
-                  <input
-                    type="date"
-                    value={followUpAt}
-                    onChange={(e) => setFollowUpAt(e.target.value)}
-                  />
-                </label>
+                <DateInput
+                  label="Applied date"
+                  value={(appliedAt || undefined) as ISODateString | undefined}
+                  onChange={(value) => setAppliedAt(value ?? "")}
+                />
+                <DateInput
+                  label="Interview date"
+                  value={
+                    (interviewAt || undefined) as ISODateString | undefined
+                  }
+                  onChange={(value) => setInterviewAt(value ?? "")}
+                />
+                <DateInput
+                  label="Follow-up reminder"
+                  value={(followUpAt || undefined) as ISODateString | undefined}
+                  onChange={(value) => setFollowUpAt(value ?? "")}
+                />
               </HStack>
               <Button
                 label="Save application details"
@@ -289,22 +280,15 @@ export default function ApplicationDetailPage() {
               reviewed source. Edit the text as needed; it does not add claims
               for you.
             </Text>
-            <label>
-              Source resume
-              <select
-                value={resumeId}
-                onChange={(e) => setResumeId(e.target.value)}
-              >
-                <option value="">Select reviewed resume</option>
-                {resumes
-                  .filter((r) => r.reviewedAt)
-                  .map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.filename}
-                    </option>
-                  ))}
-              </select>
-            </label>
+            <Selector
+              label="Source resume"
+              placeholder="Select reviewed resume"
+              value={resumeId || undefined}
+              onChange={(value) => setResumeId(value ?? "")}
+              options={resumes
+                .filter((r) => r.reviewedAt)
+                .map((r) => ({ value: r.id, label: r.filename }))}
+            />
             <Button
               label="Prepare from selected resume"
               variant="secondary"
@@ -321,15 +305,11 @@ export default function ApplicationDetailPage() {
                 choose to insert them; they are never saved automatically.
                 Review every change because AI can make mistakes.
               </Text>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={groqConsent}
-                  onChange={(event) => setGroqConsent(event.target.checked)}
-                />{" "}
-                I agree to send this resume and job text to Groq for
-                suggestions.
-              </label>
+              <CheckboxInput
+                label="I agree to send this resume and job text to Groq for suggestions."
+                value={groqConsent}
+                onChange={(checked) => setGroqConsent(checked)}
+              />
               <Button
                 label={groqBusy ? "Generating…" : "Generate Groq suggestions"}
                 variant="secondary"
@@ -355,15 +335,12 @@ export default function ApplicationDetailPage() {
                 </article>
               ))}
             </section>
-            <label>
-              Edit draft
-              <textarea
-                className="resume-json"
-                aria-label="Edit tailored resume draft"
-                value={draftText}
-                onChange={(e) => setDraftText(e.target.value)}
-              />
-            </label>
+            <TextArea
+              label="Edit draft"
+              rows={14}
+              value={draftText}
+              onChange={(value) => setDraftText(value)}
+            />
             {application.tailoredDraft && (
               <>
                 <Text>
