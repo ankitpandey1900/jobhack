@@ -158,6 +158,27 @@ function MatchBreakdown({
   );
 }
 
+type PendingApply = { id: string; title: string; company: string };
+const pendingKey = "jobhack.pendingApply";
+function rememberApply(job: Job) {
+  const pending: PendingApply = {
+    id: job.id,
+    title: job.title,
+    company: job.company.name,
+  };
+  localStorage.setItem(pendingKey, JSON.stringify(pending));
+}
+function readPendingApply(): PendingApply | null {
+  try {
+    return JSON.parse(localStorage.getItem(pendingKey) ?? "null");
+  } catch {
+    return null;
+  }
+}
+function clearPendingApply() {
+  localStorage.removeItem(pendingKey);
+}
+
 function JobDetail({
   job,
   text,
@@ -166,6 +187,7 @@ function JobDetail({
   onSave,
   onTrack,
   onTailor,
+  onApply,
 }: {
   job: Job;
   text?: string;
@@ -174,6 +196,7 @@ function JobDetail({
   onSave: () => void;
   onTrack: () => void;
   onTailor: () => void;
+  onApply: () => void;
 }) {
   const exp = experience(job);
   return (
@@ -206,7 +229,13 @@ function JobDetail({
           )}
         </HStack>
         <HStack gap={2} wrap="wrap" vAlign="center">
-          <a className="apply" href={job.url} target="_blank" rel="noreferrer">
+          <a
+            className="apply"
+            href={job.url}
+            target="_blank"
+            rel="noreferrer"
+            onClick={onApply}
+          >
             Apply on company site
           </a>
           <Button
@@ -377,6 +406,7 @@ export default function JobsPage() {
   const [failed, setFailed] = useState(false);
   const [saved, setSaved] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
+  const [asking, setAsking] = useState<PendingApply | null>(null);
   const [selectedResume, setSelectedResume] = useState("");
   const [tab, setTab] = useState<"matched" | "all">("matched");
   const [f, setF] = useState<Filters>({
@@ -481,6 +511,31 @@ export default function JobsPage() {
       sort: "match",
     });
 
+  // Applying happens on the company's site, so ask when the person comes back to this tab.
+  useEffect(() => {
+    const ask = () => {
+      if (document.visibilityState === "visible") setAsking(readPendingApply());
+    };
+    ask();
+    document.addEventListener("visibilitychange", ask);
+    return () => document.removeEventListener("visibilitychange", ask);
+  }, []);
+  async function answerApplied(yes: boolean) {
+    const job = asking;
+    setAsking(null);
+    clearPendingApply();
+    if (!yes || !job) return;
+    const r = await fetch(`${api}/api/applications`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jobId: job.id, status: "Applied" }),
+    }).catch(() => null);
+    setNotice(
+      r?.ok
+        ? "Marked as applied. Find it in Applications."
+        : "Could not mark this job as applied.",
+    );
+  }
   async function save(job: Job) {
     const already = saved.includes(job.id);
     const r = await fetch(`${api}/api/jobs/${job.id}/save`, {
@@ -528,6 +583,32 @@ export default function JobsPage() {
           Openings from company career pages, refreshed every hour.
         </Text>
       </VStack>
+
+      {asking && (
+        <Card>
+          <HStack hAlign="between" vAlign="center" gap={3} wrap="wrap">
+            <Text>
+              Did you apply to {asking.title} at {asking.company}?
+            </Text>
+            <HStack gap={2}>
+              <Button
+                label="Yes, I applied"
+                onClick={() => void answerApplied(true)}
+              />
+              <Button
+                label="No"
+                variant="secondary"
+                onClick={() => void answerApplied(false)}
+              />
+              <Button
+                label="Later"
+                variant="secondary"
+                onClick={() => setAsking(null)}
+              />
+            </HStack>
+          </HStack>
+        </Card>
+      )}
 
       <SegmentedControl
         label="Job list"
@@ -730,6 +811,7 @@ export default function JobsPage() {
                       href={job.url}
                       target="_blank"
                       rel="noreferrer"
+                      onClick={() => rememberApply(job)}
                     >
                       Apply
                     </a>
@@ -769,6 +851,7 @@ export default function JobsPage() {
               onSave={() => void save(selected)}
               onTrack={() => void track(selected)}
               onTailor={() => void prepare(selected)}
+              onApply={() => rememberApply(selected)}
             />
           </aside>
         )}
