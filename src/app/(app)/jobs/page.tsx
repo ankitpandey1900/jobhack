@@ -44,6 +44,7 @@ export default function JobsPage() {
   const session = useSession();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [total, setTotal] = useState(0);
+  const [capped, setCapped] = useState(false);
   const [ranked, setRanked] = useState(false);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -89,6 +90,7 @@ export default function JobsPage() {
         if (!current) return;
         setJobs(d.jobs);
         setTotal(d.total ?? d.jobs.length);
+        setCapped(Boolean(d.capped));
         setRanked(Boolean(d.ranked));
         setFailed(false);
       })
@@ -257,7 +259,7 @@ export default function JobsPage() {
             ? "Loading jobs…"
             : failed
               ? "Jobs could not be loaded. Try again in a moment."
-              : `${total.toLocaleString("en-IN")} ${total === 1 ? "job" : "jobs"}${total > jobs.length ? `, showing the top ${jobs.length}` : ""}`}
+              : `${total.toLocaleString("en-IN")}${capped ? "+" : ""} ${total === 1 && !capped ? "job" : "jobs"}${total > jobs.length ? `, showing the top ${jobs.length}` : ""}`}
         </Text>
         {filtering && (
           <Button label="Clear filters" variant="ghost" onClick={clear} />

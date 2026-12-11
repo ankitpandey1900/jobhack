@@ -973,6 +973,21 @@ app.get("/api/jobs", async (req: any) => {
         }
       : {}),
   };
+  // Only the fields a job card needs: descriptions are large, and company admin fields stay private.
+  const jobSelect = {
+    id: true,
+    title: true,
+    locations: true,
+    minExperience: true,
+    maxExperience: true,
+    discoveredAt: true,
+    workMode: true,
+    employmentType: true,
+    postedAt: true,
+    url: true,
+    source: true,
+    company: { select: { name: true, category: true } },
+  } as const;
   type Row = { job: any; match: any };
   let rows: Row[] = [];
   let ranked = false;
@@ -980,7 +995,7 @@ app.get("/api/jobs", async (req: any) => {
   if (query.matched && userId) {
     const scored = await db.jobMatch.findMany({
       where: { userId, score: { gte: threshold }, job: eligibleJob },
-      include: { job: { include: { company: true } } },
+      include: { job: { select: jobSelect } },
       orderBy: [{ score: "desc" }, { job: { postedAt: "desc" } }],
       take: 600,
     });
@@ -992,8 +1007,8 @@ app.get("/api/jobs", async (req: any) => {
   if (!ranked) {
     const jobs = await db.job.findMany({
       where: eligibleJob,
-      include: {
-        company: true,
+      select: {
+        ...jobSelect,
         ...(userId ? { matches: { where: { userId } } } : {}),
       },
       orderBy: { postedAt: { sort: "desc", nulls: "last" } },
@@ -1038,6 +1053,8 @@ app.get("/api/jobs", async (req: any) => {
   return {
     jobs: filtered.slice(0, 100).map(dto),
     total: filtered.length,
+    // The database page is capped, so a full page means there may be more than the count shows.
+    capped: rows.length >= (ranked ? 600 : 400),
     ranked,
   };
 });
