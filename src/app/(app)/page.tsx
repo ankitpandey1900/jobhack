@@ -8,6 +8,7 @@ import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
 import type { Job } from "../../types";
 import { api } from "../../lib/api-base";
 
@@ -91,18 +92,23 @@ export default function OverviewPage() {
         <Heading level={1}>Overview</Heading>
       </VStack>
       {!ready && (
-        <Text color="secondary" role="status">
-          Loading your setup…
-        </Text>
+        <Card>
+          <VStack gap={3} role="status" aria-label="Loading your setup">
+            <Skeleton width="30%" height={22} />
+            <Skeleton width="80%" height={14} index={1} />
+            <Skeleton width="100%" height={44} index={2} />
+            <Skeleton width="100%" height={44} index={3} />
+          </VStack>
+        </Card>
       )}
       {ready && !setupDone && (
         <section className="company-panel">
           <VStack gap={1}>
             <Heading level={3}>Get started</Heading>
             <Text color="secondary">
-              JobHack finds product-company jobs in India, ranks them against
-              your resume and tells you on Telegram when a strong match appears.
-              Set it up in three steps.
+              JobHack finds tech jobs in India, ranks them against your resume
+              and tells you on Telegram when a strong match appears. Set it up
+              in three steps.
             </Text>
           </VStack>
           {steps.map((step, index) => (

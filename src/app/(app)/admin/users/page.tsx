@@ -5,6 +5,7 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { api } from "../../../../lib/api-base";
 import { useSession } from "../../session";
 
@@ -27,6 +28,13 @@ export default function UsersAdminPage() {
       <Text type="supporting" color="secondary">
         {users ? `${users.length} accounts` : "Loading"}
       </Text>
+      {!users && (
+        <VStack gap={2} role="status" aria-label="Loading users">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} width="100%" height={44} index={i} />
+          ))}
+        </VStack>
+      )}
       <VStack gap={2}>
         {(users ?? []).map((u) => (
           <HStack key={u.id} hAlign="between" vAlign="center" wrap="wrap">

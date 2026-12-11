@@ -7,6 +7,7 @@ import { Grid } from "@astryxdesign/core/Grid";
 import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { Button } from "@astryxdesign/core/Button";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { TextArea } from "@astryxdesign/core/TextArea";
@@ -52,6 +53,7 @@ export default function CompaniesAdminPage() {
   const router = useRouter();
   const [notice, setNotice] = useState("");
   const [companies, setCompanies] = useState<any[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [filters, setFilters] = useState({
     search: "",
     category: "",
@@ -72,7 +74,8 @@ export default function CompaniesAdminPage() {
     fetch(`${api}/api/companies`)
       .then((r) => (r.ok ? r.json() : []))
       .then(setCompanies)
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoaded(true));
   useEffect(() => {
     if (session && session.role !== "admin") router.replace("/");
     if (session?.role === "admin") void load();
@@ -184,8 +187,7 @@ export default function CompaniesAdminPage() {
         <VStack gap={1}>
           <Heading level={1}>Companies</Heading>
           <Text type="supporting" color="secondary">
-            Only verified companies with an enabled board enter the job
-            feed.
+            Only verified companies with an enabled board enter the job feed.
           </Text>
         </VStack>
         <Button
@@ -411,6 +413,13 @@ export default function CompaniesAdminPage() {
         </HStack>
       )}
 
+      {!loaded && (
+        <VStack gap={2} role="status" aria-label="Loading companies">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <Skeleton key={i} width="100%" height={44} index={i} />
+          ))}
+        </VStack>
+      )}
       <Table
         data={rows}
         idKey="id"

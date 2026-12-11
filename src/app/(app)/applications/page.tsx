@@ -6,6 +6,7 @@ import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Text } from "@astryxdesign/core/Text";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -53,6 +54,7 @@ const COLUMNS = [
 
 export default function ApplicationsPage() {
   const [applicationRows, setApplicationRows] = useState<any[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [reminders, setReminders] = useState<any[]>([]);
   const [notice, setNotice] = useState("");
   const [view, setView] = useState<"board" | "list">("board");
@@ -62,7 +64,8 @@ export default function ApplicationsPage() {
     fetch(`${api}/api/applications`)
       .then((r) => (r.ok ? r.json() : []))
       .then(setApplicationRows)
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoaded(true));
   useEffect(() => {
     void loadApplications();
     fetch(`${api}/api/reminders?days=7`)
@@ -133,7 +136,21 @@ export default function ApplicationsPage() {
         </Card>
       )}
 
-      {!applicationRows.length && (
+      {!loaded && (
+        <HStack gap={3} role="status" aria-label="Loading applications">
+          {[0, 1, 2].map((i) => (
+            <Card key={i}>
+              <VStack gap={2}>
+                <Skeleton width={120} height={16} index={i} />
+                <Skeleton width="100%" height={72} index={i} />
+                <Skeleton width="100%" height={72} index={i} />
+              </VStack>
+            </Card>
+          ))}
+        </HStack>
+      )}
+
+      {loaded && !applicationRows.length && (
         <Card>
           <VStack gap={2}>
             <Heading level={4}>Nothing tracked yet</Heading>
