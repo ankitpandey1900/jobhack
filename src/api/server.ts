@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { app } from "./context";
+import { app, db } from "./context";
 import { configureApp } from "./setup";
 import { registerProfileRoutes } from "./routes/profile";
 import { registerCompanyRoutes } from "./routes/companies";
@@ -11,6 +11,7 @@ import { registerResumeRoutes } from "./routes/resumes";
 import { registerNotificationRoutes } from "./routes/notifications";
 import { registerSavedSearchRoutes } from "./routes/savedSearches";
 import { registerAdminRoutes } from "./routes/admin";
+import { startSelfSchedule } from "./selfSchedule";
 
 export { app };
 
@@ -34,4 +35,12 @@ if (process.env.NODE_ENV !== "test" && process.env.START_API !== "false") {
       "Set API_BEARER_TOKEN before binding the API outside loopback.",
     );
   await app.listen({ port, host });
+  startSelfSchedule(
+    () =>
+      db.schedulerExecution.findFirst({
+        orderBy: { startedAt: "desc" },
+        select: { status: true, startedAt: true },
+      }),
+    port,
+  );
 }

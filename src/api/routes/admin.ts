@@ -69,13 +69,13 @@ export function registerAdminRoutes() {
         await db.schedulerExecution.updateMany({
           where: {
             status: "running",
-            startedAt: { lt: new Date(Date.now() - 30 * 60 * 1000) },
+            startedAt: { lt: new Date(Date.now() - 15 * 60 * 1000) },
           },
           data: {
             status: "failed",
             finishedAt: new Date(),
             error:
-              "Marked failed after exceeding the 30 minute scheduler lock timeout.",
+              "Marked failed after exceeding the 15 minute scheduler lock timeout.",
           },
         });
         try {
