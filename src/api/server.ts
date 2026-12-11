@@ -16,6 +16,8 @@ import { GreenhouseConnector } from "../connectors/greenhouse";
 import { LeverConnector } from "../connectors/lever";
 import { AshbyConnector } from "../connectors/ashby";
 import { SmartRecruitersConnector } from "../connectors/smartrecruiters";
+import { WorkdayConnector } from "../connectors/workday";
+import { AdzunaConnector } from "../connectors/adzuna";
 import {
   checkPublicJobUrl,
   dedupeJobs,
@@ -91,6 +93,8 @@ const connectors = {
   lever: new LeverConnector(),
   ashby: new AshbyConnector(),
   smartrecruiters: new SmartRecruitersConnector(),
+  workday: new WorkdayConnector(),
+  adzuna: new AdzunaConnector(),
 };
 await app.register(cors, {
   origin: process.env.WEB_ORIGIN ?? "http://localhost:3000",
@@ -303,7 +307,7 @@ app.post("/api/companies", async (req, reply) => {
       priorityLevel: z.enum(["High", "Medium", "Low"]).default("Low"),
       priority: z.number().int().min(0).max(100).default(0),
       provider: z
-        .enum(["greenhouse", "lever", "ashby", "smartrecruiters"])
+        .enum(["greenhouse", "lever", "ashby", "smartrecruiters", "workday", "adzuna"])
         .optional(),
       atsProvider: z.string().max(100).optional(),
       boardId: z.string().max(160).optional(),
@@ -346,7 +350,7 @@ app.patch("/api/companies/:id", async (req: any, reply) => {
       indiaLocations: z.array(z.string().max(100)).optional(),
       priority: z.number().int().optional(),
       provider: z
-        .enum(["greenhouse", "lever", "ashby", "smartrecruiters"])
+        .enum(["greenhouse", "lever", "ashby", "smartrecruiters", "workday", "adzuna"])
         .optional(),
       boardId: z.string().max(160).optional(),
       atsProvider: z.string().max(100).nullable().optional(),
@@ -458,7 +462,7 @@ app.post("/api/companies/:id/verify-source", async (req: any, reply) => {
   if (!requireAdmin(reply)) return;
   const data = z
     .object({
-      provider: z.enum(["greenhouse", "lever", "ashby", "smartrecruiters"]),
+      provider: z.enum(["greenhouse", "lever", "ashby", "smartrecruiters", "workday", "adzuna"]),
       boardId: z.string().min(1).max(160),
       evidenceUrl: z.string().url(),
       officialPageConfirmed: z.literal(true),
