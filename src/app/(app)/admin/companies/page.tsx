@@ -458,7 +458,7 @@ export default function CompaniesAdminPage() {
             sortable: true,
             width: proportional(2, { minWidth: 200 }),
             renderCell: (c: any) => (
-              <VStack gap={0}>
+              <VStack gap={0} hAlign="start">
                 <Button
                   label={c.name}
                   variant="ghost"
