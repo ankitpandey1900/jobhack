@@ -19,7 +19,7 @@ import { useSession } from "../../session";
 
 const STATUSES = ["Verified", "Pending", "Unverified", "Failed", "Disabled"];
 const PRIORITIES = ["High", "Medium", "Low"];
-const PROVIDERS = ["greenhouse", "lever", "ashby", "smartrecruiters", "workday", "adzuna"];
+const PROVIDERS = ["greenhouse", "lever", "ashby", "smartrecruiters", "adzuna"];
 const dot = {
   Verified: "success",
   Pending: "warning",

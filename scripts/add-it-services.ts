@@ -7,44 +7,36 @@ const activate = process.argv.includes("--activate");
 const haveAdzuna = Boolean(
   process.env.ADZUNA_APP_ID && process.env.ADZUNA_APP_KEY,
 );
-const adzuna = [
+// The first name is what we search for; every name counts as this employer in Adzuna's results.
+const employers = [
   "Cognizant",
-  "Tata Consultancy Services",
+  "Tata Consultancy Services|TCS",
   "Infosys",
   "Wipro",
-  "HCLTech",
+  "HCLTech|HCL Technologies",
   "Tech Mahindra",
   "Capgemini",
-  "LTIMindtree",
+  "LTIMindtree|LTI Mindtree|Larsen & Toubro Infotech",
   "Mphasis",
   "Persistent Systems",
   "Coforge",
   "Hexaware",
   "Genpact",
 ];
-const rows = [
-  {
-    name: "Accenture",
-    provider: "workday",
-    boardId: "accenture.wd103|accenture|AccentureCareers",
-    on: activate,
-  },
-  ...adzuna.map((name) => ({
-    name,
-    provider: "adzuna",
-    boardId: name,
-    on: activate && haveAdzuna,
-  })),
-];
+const rows = employers.map((boardId) => ({
+  name: boardId.split("|")[0],
+  boardId,
+  on: activate && haveAdzuna,
+}));
 const db = new PrismaClient();
 for (const r of rows) {
   const company = await db.company.upsert({
     where: { name: r.name },
-    update: { active: r.on },
+    update: activate ? { active: r.on } : {},
     create: {
       name: r.name,
       category: "IT services & consulting",
-      atsProvider: r.provider,
+      atsProvider: "adzuna",
       verificationStatus: "Verified",
       verificationNotes:
         "IT-services employer added by request. isProductCompany only marks it as eligible for the feed.",
@@ -55,10 +47,12 @@ for (const r of rows) {
   });
   await db.jobSource.upsert({
     where: { companyId: company.id },
-    update: { provider: r.provider, boardId: r.boardId, active: r.on },
+    update: activate
+      ? { boardId: r.boardId, active: r.on }
+      : { boardId: r.boardId },
     create: {
       companyId: company.id,
-      provider: r.provider,
+      provider: "adzuna",
       boardId: r.boardId,
       active: r.on,
     },

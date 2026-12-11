@@ -17,7 +17,7 @@ describe("Adzuna connector with synthetic payloads", () => {
     vi.unstubAllEnvs();
   });
 
-  it("keeps only this employer's tech listings", async () => {
+  it("keeps only this employer's listings", async () => {
     vi.stubEnv("ADZUNA_APP_ID", "id");
     vi.stubEnv("ADZUNA_APP_KEY", "key");
     vi.stubGlobal(
@@ -44,13 +44,6 @@ describe("Adzuna connector with synthetic payloads", () => {
                   description: "x",
                   redirect_url: "https://adzuna/2",
                 },
-                {
-                  id: 3,
-                  title: "HR Executive",
-                  company: { display_name: "Cognizant" },
-                  description: "x",
-                  redirect_url: "https://adzuna/3",
-                },
               ],
             }),
           ),
@@ -71,5 +64,35 @@ describe("Adzuna connector with synthetic payloads", () => {
     await expect(new AdzunaConnector().fetch(company)).rejects.toThrow(
       /ADZUNA_APP_ID/,
     );
+  });
+
+  it("accepts the other spellings of an employer name", async () => {
+    vi.stubEnv("ADZUNA_APP_ID", "id");
+    vi.stubEnv("ADZUNA_APP_KEY", "key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              results: [
+                {
+                  id: 7,
+                  title: "Java Developer",
+                  company: { display_name: "HCL Technologies Limited" },
+                  description: "x",
+                  redirect_url: "https://adzuna/7",
+                },
+              ],
+            }),
+          ),
+      ),
+    );
+    const jobs = await new AdzunaConnector().fetch({
+      ...company,
+      name: "HCLTech",
+      boardId: "HCLTech|HCL Technologies",
+    });
+    expect(jobs.map((j) => j.sourceId)).toEqual(["7"]);
   });
 });

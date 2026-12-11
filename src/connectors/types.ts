@@ -1,7 +1,7 @@
 export type CompanyConfig = {
   id: string;
   name: string;
-  source: "greenhouse" | "lever" | "ashby" | "smartrecruiters" | "workday" | "adzuna";
+  source: "greenhouse" | "lever" | "ashby" | "smartrecruiters" | "adzuna";
   boardId: string;
   active: boolean;
   isProductCompany: boolean;
@@ -19,7 +19,7 @@ export type NormalizedJob = {
   postedAt: Date | null;
   minExperience?: number | null;
   maxExperience?: number | null;
-  source: "greenhouse" | "lever" | "ashby" | "smartrecruiters" | "workday" | "adzuna";
+  source: "greenhouse" | "lever" | "ashby" | "smartrecruiters" | "adzuna";
 };
 export interface JobConnector {
   readonly source: NormalizedJob["source"];

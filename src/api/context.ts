@@ -6,7 +6,6 @@ import { GreenhouseConnector } from "../connectors/greenhouse";
 import { LeverConnector } from "../connectors/lever";
 import { AshbyConnector } from "../connectors/ashby";
 import { SmartRecruitersConnector } from "../connectors/smartrecruiters";
-import { WorkdayConnector } from "../connectors/workday";
 import { AdzunaConnector } from "../connectors/adzuna";
 
 export const app = Fastify({
@@ -53,6 +52,5 @@ export const connectors = {
   lever: new LeverConnector(),
   ashby: new AshbyConnector(),
   smartrecruiters: new SmartRecruitersConnector(),
-  workday: new WorkdayConnector(),
   adzuna: new AdzunaConnector(),
 };
