@@ -11,7 +11,8 @@ import { Button } from "@astryxdesign/core/Button";
 import { Selector } from "@astryxdesign/core/Selector";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { DateInput } from "@astryxdesign/core/DateInput";
-type ISODateString = `${number}${number}${number}${number}-${number}${number}-${number}${number}`;
+type ISODateString =
+  `${number}${number}${number}${number}-${number}${number}-${number}${number}`;
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 
 const api = "/api/backend";

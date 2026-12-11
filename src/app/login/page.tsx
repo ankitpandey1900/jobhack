@@ -2,7 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import { ThemeToggle } from "../ThemeProvider";
+import { AuthBrand } from "../../components/Logo";
 import { Center } from "@astryxdesign/core/Center";
+import { HStack } from "@astryxdesign/core/HStack";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
@@ -54,26 +56,19 @@ export default function LoginPage() {
 
   return (
     <main className="auth-screen">
-      <header className="auth-masthead">
-        <strong>JH</strong>
-        <p>JobHack</p>
-      </header>
       <div className="auth-theme">
         <ThemeToggle />
       </div>
       <Center axis="both" padding={6}>
         <VStack gap={4} hAlign="center" maxWidth="25rem" width="100%">
-          <Heading level={1}>JobHack</Heading>
+          <AuthBrand />
+          <Heading level={1}>Sign in</Heading>
           <Card padding={6} width="100%">
             <form onSubmit={signIn}>
               <VStack gap={4}>
-                <VStack gap={1}>
-                  <Heading level={2}>Sign in</Heading>
-                  <Text color="secondary">
-                    Your account keeps your resume, matches, and applications
-                    private.
-                  </Text>
-                </VStack>
+                <Text color="secondary">
+                  Your resume, matches and applications stay private to you.
+                </Text>
                 {verification === "success" && (
                   <Banner
                     status="success"
@@ -110,10 +105,10 @@ export default function LoginPage() {
                   type="submit"
                   isLoading={loading}
                 />
-                <VStack gap={2}>
+                <HStack hAlign="between" wrap="wrap" gap={2}>
                   <Link href="/register">Create an account</Link>
-                  <Link href="/forgot-password">Forgot your password?</Link>
-                </VStack>
+                  <Link href="/forgot-password">Forgot password?</Link>
+                </HStack>
               </VStack>
             </form>
           </Card>

@@ -1,3 +1,4 @@
+import { AuthBrand } from "../../components/Logo";
 import { Center } from "@astryxdesign/core/Center";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Card } from "@astryxdesign/core/Card";
@@ -8,12 +9,9 @@ import { Link } from "@astryxdesign/core/Link";
 export default function CompleteRegistrationPage() {
   return (
     <main className="auth-screen">
-      <header className="auth-masthead">
-        <strong>JH</strong>
-        <p>JobHack</p>
-      </header>
       <Center axis="both" padding={6}>
         <VStack gap={4} hAlign="center" maxWidth="27rem" width="100%">
+          <AuthBrand />
           <Heading level={1}>Continue to your account</Heading>
           <Card padding={6} width="100%">
             <VStack gap={3}>

@@ -14,6 +14,7 @@ import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
+import { Logo } from "../../components/Logo";
 import { authClient } from "../../lib/auth-client";
 import { api } from "../../lib/api-base";
 import { ThemeToggle } from "../ThemeProvider";
@@ -83,12 +84,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     <SessionContext.Provider value={session}>
       <main className="shell">
         <aside className="sidebar">
-          <HStack gap={2} vAlign="center">
-            <HStack className="brand-mark" hAlign="center" vAlign="center">
-              <Text type="label">JH</Text>
-            </HStack>
-            <Heading level={4}>JobHack</Heading>
-          </HStack>
+          <Logo />
           <Text type="supporting" color="secondary">
             India · Product companies
           </Text>
@@ -117,12 +113,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </Card>
         </aside>
         <header className="mobile-top">
-          <HStack gap={2} vAlign="center">
-            <HStack className="brand-mark" hAlign="center" vAlign="center">
-              <Text type="label">JH</Text>
-            </HStack>
-            <Heading level={4}>JobHack</Heading>
-          </HStack>
+          <Logo />
           <Button
             label={menuOpen ? "Close" : "Menu"}
             variant="secondary"
