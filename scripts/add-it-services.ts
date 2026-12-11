@@ -37,6 +37,7 @@ for (const r of rows) {
       category: "IT services & consulting",
       atsProvider: "jooble",
       verificationStatus: "Verified",
+      verifiedAt: new Date(),
       verificationNotes:
         "IT-services employer added by request. isProductCompany only marks it as eligible for the feed.",
       classificationVerified: true,
