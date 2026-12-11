@@ -10,6 +10,9 @@ import { Button } from "@astryxdesign/core/Button";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Selector } from "@astryxdesign/core/Selector";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import { BottomSheet } from "@astryxdesign/core/BottomSheet";
+import { MoreMenu } from "@astryxdesign/core/MoreMenu";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -68,6 +71,7 @@ export default function JobsPage() {
     sort: "match",
   });
   const [applied, setApplied] = useState(f);
+  const [sheet, setSheet] = useState(false);
 
   // Wait a moment after typing so each keystroke does not hit the server.
   useEffect(() => {
@@ -125,6 +129,9 @@ export default function JobsPage() {
   const filtering = Boolean(
     f.q || f.location || f.india || f.workMode || f.minScore,
   );
+  const activeCount = [f.location, f.india, f.workMode, f.minScore].filter(
+    Boolean,
+  ).length;
   const clear = () =>
     setF({
       q: "",
@@ -192,7 +199,7 @@ export default function JobsPage() {
         <SegmentedControlItem value="all" label="All jobs" />
       </SegmentedControl>
 
-      <section className="toolbar" aria-label="Filter jobs">
+      <section className="toolbar filters-desktop" aria-label="Filter jobs">
         <TextInput
           label="Search"
           isLabelHidden
@@ -256,6 +263,102 @@ export default function JobsPage() {
           onChange={(checked) => setF({ ...f, india: checked })}
         />
       </section>
+      <HStack gap={2} className="filters-mobile" vAlign="center">
+        <VStack className="filters-search">
+          <TextInput
+            label="Search"
+            isLabelHidden
+            placeholder="Search title or company"
+            startIcon="search"
+            hasClear
+            value={f.q}
+            onChange={(value) => setF({ ...f, q: value })}
+          />
+        </VStack>
+        <Button
+          label={activeCount ? `Filters · ${activeCount}` : "Filters"}
+          variant="secondary"
+          onClick={() => setSheet(true)}
+        />
+      </HStack>
+      <BottomSheet
+        label="Filter jobs"
+        isOpen={sheet}
+        onOpenChange={setSheet}
+        height="hug"
+        padding={4}
+      >
+        <VStack gap={3}>
+          <Heading level={4}>Filters</Heading>
+          <TextInput
+            label="City"
+            isLabelHidden
+            placeholder="City, for example Pune"
+            value={f.location}
+            onChange={(value) => setF({ ...f, location: value })}
+          />
+          <Selector
+            label="Work mode"
+            isLabelHidden
+            value={f.workMode || "any"}
+            onChange={(value) =>
+              setF({ ...f, workMode: !value || value === "any" ? "" : value })
+            }
+            options={[
+              { value: "any", label: "Any work mode" },
+              { value: "Remote", label: "Remote" },
+              { value: "Hybrid", label: "Hybrid" },
+              { value: "On-site", label: "On-site" },
+            ]}
+          />
+          {tab === "matched" && (
+            <Selector
+              label="Minimum match"
+              isLabelHidden
+              value={f.minScore || "70"}
+              onChange={(value) => setF({ ...f, minScore: value ?? "" })}
+              options={[
+                { value: "50", label: "50%+ match" },
+                { value: "70", label: "70%+ match" },
+                { value: "85", label: "85%+ match" },
+              ]}
+            />
+          )}
+          <Selector
+            label="Sort"
+            isLabelHidden
+            value={tab === "all" ? "newest" : f.sort}
+            onChange={(value) => setF({ ...f, sort: value ?? "match" })}
+            options={
+              tab === "matched"
+                ? [
+                    { value: "match", label: "Best match first" },
+                    { value: "newest", label: "Newest first" },
+                  ]
+                : [{ value: "newest", label: "Newest first" }]
+            }
+          />
+          <CheckboxInput
+            label="India only"
+            value={f.india}
+            onChange={(checked) => setF({ ...f, india: checked })}
+          />
+          <HStack gap={2}>
+            <Button
+              label={
+                loading
+                  ? "Loading…"
+                  : `Show ${total.toLocaleString("en-IN")}${capped ? "+" : ""} jobs`
+              }
+              variant="primary"
+              onClick={() => setSheet(false)}
+            />
+            {filtering && (
+              <Button label="Clear" variant="ghost" onClick={clear} />
+            )}
+          </HStack>
+        </VStack>
+      </BottomSheet>
 
       <HStack hAlign="between" vAlign="center" wrap="wrap" gap={2}>
         <Text type="supporting" color="secondary" role="status">
@@ -299,8 +402,23 @@ export default function JobsPage() {
         </Card>
       )}
 
+      {loading && (
+        <VStack gap={3} aria-hidden="true">
+          {[0, 1, 2, 3].map((i) => (
+            <Card key={i}>
+              <VStack gap={2}>
+                <Skeleton width="30%" height={14} index={i} />
+                <Skeleton width="75%" height={22} index={i} />
+                <Skeleton width="55%" height={14} index={i} />
+                <Skeleton width={120} height={40} index={i} />
+              </VStack>
+            </Card>
+          ))}
+        </VStack>
+      )}
+
       <VStack gap={3}>
-        {jobs.map((job) => {
+        {(loading ? [] : jobs).map((job) => {
           const exp = experience(job);
           return (
             <Card key={job.id}>
@@ -310,7 +428,11 @@ export default function JobsPage() {
                     <Text type="supporting" color="secondary">
                       {job.company.name}
                     </Text>
-                    <Heading level={4}>{job.title}</Heading>
+                    <Heading level={4} className="job-title">
+                      <a href={job.url} target="_blank" rel="noreferrer">
+                        {job.title}
+                      </a>
+                    </Heading>
                     <Text type="supporting" color="secondary">
                       {[
                         job.locations.slice(0, 3).join(" · ") ||
@@ -353,23 +475,27 @@ export default function JobsPage() {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    Apply on company site
+                    Apply
                   </a>
                   <Button
                     label={saved.includes(job.id) ? "Saved" : "Save"}
                     variant="secondary"
                     onClick={() => void save(job)}
                   />
-                  <Button
-                    label="Track"
-                    variant="ghost"
-                    onClick={() => void track(job)}
-                  />
-                  <Button
-                    label="Tailor resume"
-                    variant="ghost"
-                    isDisabled={!selectedResume}
-                    onClick={() => void prepare(job)}
+                  <MoreMenu
+                    label="More actions"
+                    alignment="end"
+                    items={[
+                      {
+                        label: "Add to tracker",
+                        onClick: () => void track(job),
+                      },
+                      {
+                        label: "Tailor resume",
+                        isDisabled: !selectedResume,
+                        onClick: () => void prepare(job),
+                      },
+                    ]}
                   />
                 </HStack>
               </article>

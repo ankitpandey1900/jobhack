@@ -544,7 +544,7 @@ label.check input[type="checkbox"] {
     z-index: 8;
     inset: auto 0 0;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     padding-bottom: env(safe-area-inset-bottom);
     border-top: 1px solid var(--color-border);
     background: var(--color-background-surface);
@@ -764,4 +764,47 @@ label.check input[type="checkbox"] {
 
 .pw-eye:hover {
   color: var(--color-text-primary);
+}
+
+/* ---------- jobs: phone ---------- */
+.filters-mobile {
+  display: none;
+}
+
+.filters-search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.job {
+  position: relative;
+}
+
+/* The title link covers the whole card, so a tap anywhere opens the job. */
+.job .job-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.job .job-title a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.job .apply,
+.job button,
+.job [role="menu"] {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 38rem) {
+  .filters-desktop {
+    display: none;
+  }
+
+  .filters-mobile {
+    display: flex;
+  }
 }

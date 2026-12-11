@@ -127,6 +127,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             <Text type="supporting" color="secondary">
               {session?.email ?? ""}
             </Text>
+            {nav.slice(3).map(link)}
             {session?.role === "admin" && (
               <>
                 <Text type="supporting" color="secondary" className="nav-label">
@@ -147,7 +148,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </nav>
         )}
         <nav className="tabbar" aria-label="Main">
-          {nav.map(({ href, label, icon: Icon }) => (
+          {nav.slice(0, 3).map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
               href={href}
