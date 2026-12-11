@@ -4,6 +4,7 @@ import { app, db, requireAdmin, safeErrorMessage } from "../context";
 import { recalcMatches } from "../services/matchingService";
 import { notifyUserOfNewJobs } from "../services/notifyService";
 import { alertSavedSearches } from "../services/savedSearchAlerts";
+import { sendFollowUpReminders } from "../services/followUpReminders";
 
 let schedulerRunning = false;
 
@@ -174,6 +175,9 @@ export function registerAdminRoutes() {
           notifications.sent += await notifyUserOfNewJobs(
             user.id,
             newlyInsertedJobIds,
+          );
+          notifications.sent += await sendFollowUpReminders(user.id).catch(
+            () => 0,
           );
           // One person's failed alert must not stop the others.
           notifications.sent += await alertSavedSearches(
