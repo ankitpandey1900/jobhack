@@ -2,12 +2,10 @@ import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 
 // Adds the big IT-services employers as companies. They stay inactive until run with --activate.
-// Adzuna employers also need ADZUNA_APP_ID and ADZUNA_APP_KEY, otherwise their sync only records an error.
+// These employers also need JOOBLE_API_KEY, otherwise their sync only records an error.
 const activate = process.argv.includes("--activate");
-const haveAdzuna = Boolean(
-  process.env.ADZUNA_APP_ID && process.env.ADZUNA_APP_KEY,
-);
-// The first name is what we search for; every name counts as this employer in Adzuna's results.
+const haveJooble = Boolean(process.env.JOOBLE_API_KEY);
+// The first name is what we search for; every name counts as this employer in Jooble's results.
 const employers = [
   "Cognizant",
   "Tata Consultancy Services|TCS",
@@ -26,7 +24,7 @@ const employers = [
 const rows = employers.map((boardId) => ({
   name: boardId.split("|")[0],
   boardId,
-  on: activate && haveAdzuna,
+  on: activate && haveJooble,
 }));
 const db = new PrismaClient();
 for (const r of rows) {
@@ -36,7 +34,7 @@ for (const r of rows) {
     create: {
       name: r.name,
       category: "IT services & consulting",
-      atsProvider: "adzuna",
+      atsProvider: "jooble",
       verificationStatus: "Verified",
       verificationNotes:
         "IT-services employer added by request. isProductCompany only marks it as eligible for the feed.",
@@ -52,7 +50,7 @@ for (const r of rows) {
       : { boardId: r.boardId },
     create: {
       companyId: company.id,
-      provider: "adzuna",
+      provider: "jooble",
       boardId: r.boardId,
       active: r.on,
     },
