@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { probeWorkday, type ProbeResult } from "../../domain/workdayProbe";
 import { verificationRequired } from "../../lib/verification";
 import { safeEqual } from "../security";
 import { app, db, requireAdmin, safeErrorMessage } from "../context";
@@ -7,6 +9,7 @@ import { alertSavedSearches } from "../services/savedSearchAlerts";
 import { sendFollowUpReminders } from "../services/followUpReminders";
 
 let schedulerRunning = false;
+let workdayProbeRunning = false;
 
 // Admin user list and the scheduled sync.
 export function registerAdminRoutes() {
@@ -25,6 +28,63 @@ export function registerAdminRoutes() {
         _count: { select: { resumes: true, applications: true } },
       },
     });
+  });
+  // Looks for Workday career sites from this server, whose address Workday has not blocked.
+  // Results are kept in SystemSetting so the page can read them while the slow probe runs.
+  app.post("/api/admin/workday-probe", async (req: any, reply) => {
+    if (!requireAdmin(reply)) return;
+    if (workdayProbeRunning)
+      return reply.code(409).send({ error: "A probe is already running." });
+    const { companies } = z
+      .object({
+        companies: z
+          .array(
+            z.object({
+              name: z.string().min(1).max(100),
+              tenants: z
+                .array(z.string().regex(/^[a-z0-9-]{2,40}$/))
+                .min(1)
+                .max(4),
+            }),
+          )
+          .min(1)
+          .max(60),
+      })
+      .parse(req.body);
+    workdayProbeRunning = true;
+    const save = (value: unknown) =>
+      db.systemSetting.upsert({
+        where: { key: "workday-probe" },
+        create: { key: "workday-probe", value: value as any },
+        update: { value: value as any },
+      });
+    void (async () => {
+      try {
+        const final = await probeWorkday(companies, {
+          onProgress: (r: ProbeResult) =>
+            void save({ ...r, done: false }).catch(() => undefined),
+        });
+        await save({ ...final, done: true });
+      } catch (error) {
+        await save({
+          hits: [],
+          misses: [],
+          stoppedEarly: true,
+          done: true,
+          error: safeErrorMessage(error),
+        }).catch(() => undefined);
+      } finally {
+        workdayProbeRunning = false;
+      }
+    })();
+    return reply.code(202).send({ started: companies.length });
+  });
+  app.get("/api/admin/workday-probe", async (_req, reply) => {
+    if (!requireAdmin(reply)) return;
+    const row = await db.systemSetting.findUnique({
+      where: { key: "workday-probe" },
+    });
+    return row?.value ?? null;
   });
   app.get("/api/scheduler/runs", async (req, reply) => {
     if (!requireAdmin(reply)) return;
