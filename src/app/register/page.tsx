@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { ThemeToggle } from "../ThemeProvider";
 import { Center } from "@astryxdesign/core/Center";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Card } from "@astryxdesign/core/Card";
@@ -104,6 +105,9 @@ export default function RegisterPage() {
         <strong>JH</strong>
         <p>JobHack</p>
       </header>
+      <div className="auth-theme">
+        <ThemeToggle />
+      </div>
       <Center axis="both" padding={6}>
         <VStack gap={4} hAlign="center" maxWidth="25rem" width="100%">
           <Heading level={1}>Create your account</Heading>

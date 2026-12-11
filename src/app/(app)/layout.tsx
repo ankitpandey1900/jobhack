@@ -16,6 +16,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
 import { authClient } from "../../lib/auth-client";
 import { api } from "../../lib/api-base";
+import { ThemeToggle } from "../ThemeProvider";
 import { SessionContext, type Session } from "./session";
 import {
   ApplicationsIcon,
@@ -150,6 +151,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
               />
               <Text type="supporting">{apiLabel}</Text>
             </HStack>
+            <ThemeToggle />
             <Button label="Sign out" variant="secondary" onClick={signOut} />
           </nav>
         )}
@@ -177,6 +179,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 aria-hidden="true"
               />
               <Text type="supporting">{apiLabel}</Text>
+              <ThemeToggle />
               <Button label="Sign out" variant="secondary" onClick={signOut} />
             </HStack>
           </header>

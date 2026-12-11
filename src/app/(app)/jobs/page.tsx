@@ -7,6 +7,13 @@ import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Selector } from "@astryxdesign/core/Selector";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@astryxdesign/core/SegmentedControl";
 import type { Job } from "../../../types";
 import { api } from "../../../lib/api-base";
 import { useSession } from "../session";
@@ -176,81 +183,78 @@ export default function JobsPage() {
         </Text>
       </VStack>
 
-      <HStack gap={2} className="tabs" role="tablist">
-        <button
-          role="tab"
-          aria-selected={tab === "matched"}
-          className={tab === "matched" ? "tab on" : "tab"}
-          onClick={() => setTab("matched")}
-        >
-          Best matches
-        </button>
-        <button
-          role="tab"
-          aria-selected={tab === "all"}
-          className={tab === "all" ? "tab on" : "tab"}
-          onClick={() => setTab("all")}
-        >
-          All jobs
-        </button>
-      </HStack>
+      <SegmentedControl
+        label="Job list"
+        value={tab}
+        onChange={(value) => setTab(value as "matched" | "all")}
+      >
+        <SegmentedControlItem value="matched" label="Best matches" />
+        <SegmentedControlItem value="all" label="All jobs" />
+      </SegmentedControl>
 
       <section className="toolbar" aria-label="Filter jobs">
-        <input
-          aria-label="Search jobs"
+        <TextInput
+          label="Search"
+          isLabelHidden
           placeholder="Search title or company"
+          startIcon="search"
+          hasClear
           value={f.q}
-          onChange={(e) => setF({ ...f, q: e.target.value })}
+          onChange={(value) => setF({ ...f, q: value })}
         />
-        <input
-          aria-label="City"
-          placeholder="City"
-          list="job-cities"
+        <TextInput
+          label="City"
+          isLabelHidden
+          placeholder="City, for example Pune"
           value={f.location}
-          onChange={(e) => setF({ ...f, location: e.target.value })}
+          onChange={(value) => setF({ ...f, location: value })}
         />
-        <datalist id="job-cities">
-          {cities.map((c) => (
-            <option key={c} value={c} />
-          ))}
-        </datalist>
-        <select
-          aria-label="Work mode"
-          value={f.workMode}
-          onChange={(e) => setF({ ...f, workMode: e.target.value })}
-        >
-          <option value="">Any work mode</option>
-          <option>Remote</option>
-          <option>Hybrid</option>
-          <option>On-site</option>
-        </select>
+        <Selector
+          label="Work mode"
+          isLabelHidden
+          value={f.workMode || "any"}
+          onChange={(value) =>
+            setF({ ...f, workMode: !value || value === "any" ? "" : value })
+          }
+          options={[
+            { value: "any", label: "Any work mode" },
+            { value: "Remote", label: "Remote" },
+            { value: "Hybrid", label: "Hybrid" },
+            { value: "On-site", label: "On-site" },
+          ]}
+        />
         {tab === "matched" && (
-          <select
-            aria-label="Minimum match"
-            value={f.minScore}
-            onChange={(e) => setF({ ...f, minScore: e.target.value })}
-          >
-            <option value="">Match 70% and up</option>
-            <option value="50">Match 50% and up</option>
-            <option value="85">Match 85% and up</option>
-          </select>
-        )}
-        <select
-          aria-label="Sort"
-          value={f.sort}
-          onChange={(e) => setF({ ...f, sort: e.target.value })}
-        >
-          {tab === "matched" && <option value="match">Best match first</option>}
-          <option value="newest">Newest first</option>
-        </select>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={f.india}
-            onChange={(e) => setF({ ...f, india: e.target.checked })}
+          <Selector
+            label="Minimum match"
+            isLabelHidden
+            value={f.minScore || "70"}
+            onChange={(value) => setF({ ...f, minScore: value ?? "" })}
+            options={[
+              { value: "50", label: "50%+ match" },
+              { value: "70", label: "70%+ match" },
+              { value: "85", label: "85%+ match" },
+            ]}
           />
-          India only
-        </label>
+        )}
+        <Selector
+          label="Sort"
+          isLabelHidden
+          value={tab === "all" ? "newest" : f.sort}
+          onChange={(value) => setF({ ...f, sort: value ?? "match" })}
+          options={
+            tab === "matched"
+              ? [
+                  { value: "match", label: "Best match first" },
+                  { value: "newest", label: "Newest first" },
+                ]
+              : [{ value: "newest", label: "Newest first" }]
+          }
+        />
+        <CheckboxInput
+          label="India only"
+          value={f.india}
+          onChange={(checked) => setF({ ...f, india: checked })}
+        />
       </section>
 
       <HStack hAlign="between" vAlign="center" wrap="wrap" gap={2}>

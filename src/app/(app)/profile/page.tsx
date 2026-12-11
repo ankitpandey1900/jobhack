@@ -6,6 +6,7 @@ import { HStack } from "@astryxdesign/core/HStack";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
+import { TextInput } from "@astryxdesign/core/TextInput";
 import { api } from "../../../lib/api-base";
 
 const json = { "content-type": "application/json" };
@@ -242,20 +243,16 @@ export default function ProfilePage() {
             )}
             {editing && (
               <VStack gap={3}>
-                <label>
-                  Name
-                  <input
-                    value={resumeName}
-                    onChange={(e) => setResumeName(e.target.value)}
-                  />
-                </label>
-                <label>
-                  Skills, separated by commas
-                  <input
-                    value={resumeSkills}
-                    onChange={(e) => setResumeSkills(e.target.value)}
-                  />
-                </label>
+                <TextInput
+                  label="Name"
+                  value={resumeName}
+                  onChange={(value) => setResumeName(value)}
+                />
+                <TextInput
+                  label="Skills, separated by commas"
+                  value={resumeSkills}
+                  onChange={(value) => setResumeSkills(value)}
+                />
               </VStack>
             )}
             <HStack gap={2} wrap="wrap">
@@ -282,54 +279,40 @@ export default function ProfilePage() {
           they are ranked.
         </Text>
         <form className="form-grid" onSubmit={saveProfile}>
-          <label>
-            Name
-            <input
-              placeholder="Your full name"
-              value={profile.name}
-              onChange={(e) => setProfile({ ...profile, name: e.target.value })}
-            />
-          </label>
-          <label>
-            Target roles
-            <input
-              placeholder="Backend Engineer, Data Analyst"
-              value={profile.preferredRoles}
-              onChange={(e) =>
-                setProfile({ ...profile, preferredRoles: e.target.value })
-              }
-            />
-          </label>
-          <label>
-            Preferred cities
-            <input
-              placeholder="Bengaluru, Hyderabad"
-              value={profile.preferredLocations}
-              onChange={(e) =>
-                setProfile({ ...profile, preferredLocations: e.target.value })
-              }
-            />
-          </label>
-          <label>
-            Skills
-            <input
-              placeholder="Python, React, SQL"
-              value={profile.skills}
-              onChange={(e) =>
-                setProfile({ ...profile, skills: e.target.value })
-              }
-            />
-          </label>
-          <label>
-            Work modes
-            <input
-              placeholder="Remote, Hybrid, On-site"
-              value={profile.workModes}
-              onChange={(e) =>
-                setProfile({ ...profile, workModes: e.target.value })
-              }
-            />
-          </label>
+          <TextInput
+            label="Name"
+            placeholder="Your full name"
+            value={profile.name}
+            onChange={(value) => setProfile({ ...profile, name: value })}
+          />
+          <TextInput
+            label="Target roles"
+            placeholder="Backend Engineer, Data Analyst"
+            value={profile.preferredRoles}
+            onChange={(value) =>
+              setProfile({ ...profile, preferredRoles: value })
+            }
+          />
+          <TextInput
+            label="Preferred cities"
+            placeholder="Bengaluru, Hyderabad"
+            value={profile.preferredLocations}
+            onChange={(value) =>
+              setProfile({ ...profile, preferredLocations: value })
+            }
+          />
+          <TextInput
+            label="Skills"
+            placeholder="Python, React, SQL"
+            value={profile.skills}
+            onChange={(value) => setProfile({ ...profile, skills: value })}
+          />
+          <TextInput
+            label="Work modes"
+            placeholder="Remote, Hybrid, On-site"
+            value={profile.workModes}
+            onChange={(value) => setProfile({ ...profile, workModes: value })}
+          />
           <Button
             label="Save and refresh matches"
             variant="primary"
